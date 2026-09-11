@@ -28,6 +28,6 @@ VMAX = 2.5
 TIME_INTERVALO_MEDIDAS = 2
 
 #tiempo total de duracion de la toma de datos 
-TIME_TOTAL = 5
+TIME_TOTAL = 25
 
 

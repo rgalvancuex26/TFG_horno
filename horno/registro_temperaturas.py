@@ -1,12 +1,71 @@
 #esto es una primera version, luego habra que modificar cosas fijo xd
 import time
+import csv
 from horno.temperatura import leer_temperaturas
+from pathlib import Path
+from datetime import datetime
 
-def registrar_temperaturas(dtg,t_intervalo,t_total):  
 
-#Para hacer las medidas de forma periondica. dtg(dataloger); t_intervalo(cada cuanto se toma medida); t_total = duracion total de la toma de datos
+def registrar_temperaturas(dtg,t_intervalo,t_total,ruta_csv=None):  
+
+
+#Para hacer las medidas de forma periodica y la guarda en CSV
+
+    if ruta_csv is None: # si no le pasa una ruta la crea
+        carpeta_datos = Path("data/raw")
+        carpeta_datos.mkdir(parents=True,exist_ok=True)
+
+        nombre_csv= datetime.now().strftime("registro_%Y-%m-%d_%H-%M-%S.csv")
+        ruta_csv = carpeta_datos/nombre_csv
+
+    else: #si se le pasa otra se usa la que se le pase 
+        ruta_csv = Path(ruta_csv)
+        ruta_csv.parent.mkdir(parents=True,exist_ok=True)
 
     t0 = time.monotonic() #tiempo inicial
+
+    with open(ruta_csv,mode="w",newline="",encoding="utf-8") as fichero_csv:
+
+        writer = csv.writer(fichero_csv)
+
+       #Cabecera del CSV (conforme añadamos cosas cambiarla)
+        writer.writerow(["fecha_hora","tiempo_s","T_K_C","T_S1_C","T_S2_C"])
+
+        while time.monotonic()-t0 < t_total: 
+            T_K,T_S1,T_S2 = leer_temperaturas(dtg)
+            tiempo = time.monotonic()-t0
+            fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+            #guadamos 
+            writer.writerow([fecha_hora, tiempo, T_K, T_S1, T_S2])
+
+            print(
+                        f"Tiempo: {tiempo:.2f} s | "
+                        f"K: {T_K:.2f} °C | "
+                        f"S1: {T_S1:.2f} °C | "
+                        f"S2: {T_S2:.2f} °C"
+                    )
+
+            
+            time.sleep(t_intervalo)
+
+    return ruta_csv
+            
+            
+            
+
+
+        
+
+
+
+
+
+
+
+#Para hacer las medidas de forma periodica. dtg(dataloger); t_intervalo(cada cuanto se toma medida); t_total = duracion total de la toma de datos
+
+""" t0 = time.monotonic() #tiempo inicial
 
     while time.monotonic()-t0 < t_total: 
 
@@ -20,10 +79,11 @@ def registrar_temperaturas(dtg,t_intervalo,t_total):
 
 
         time.sleep(t_intervalo) 
+"""
 
 """
  TODO: vale, leer_temperaturas(dtg) tarda 0.44 s aprox en ejecutarse, lo que hace que tiempo de las
    medidas que saca no es tal cual como el que le he puesto en el intervalo. 
    Por ejemplo: la primera medida debería ser a t=0 y es a t=0.44
    Ver luego si lo modificamos para que coincida o qué hacemos
-""""
+"""

@@ -20,8 +20,8 @@ def main():
 
        #ejecutamos la funcion pasándole los datos, voy a meter los datos de tiempo total e intervalo en el config 
 
-        registrar_temperaturas(dtg, TIME_INTERVALO_MEDIDAS,TIME_TOTAL) 
-            
+        ruta_csv = registrar_temperaturas(dtg, TIME_INTERVALO_MEDIDAS,TIME_TOTAL) 
+        print(f"datos guardados en el archivo :{ruta_csv} ")
         #errores
         error = consultar_error(dtg)
         print(f"Estado del instrumento: {error}")

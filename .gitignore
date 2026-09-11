@@ -20,3 +20,6 @@ venv/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Datos experimentales generados automaticamente (luego los subo pero ahora son pruebas)
+data/raw/*.csv
