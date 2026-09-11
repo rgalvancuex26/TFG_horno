@@ -23,3 +23,11 @@ PERIODO_MUESTREO = 1.0
 #Limites de voltaje 
 VMIN = 0.0
 VMAX = 2.5
+
+#tiempo de descanso entre toma de datos de temperatura del horno 
+TIME_INTERVALO_MEDIDAS = 2
+
+#tiempo total de duracion de la toma de datos 
+TIME_TOTAL = 5
+
+
