@@ -1,0 +1,25 @@
+#----- DATOS DE CONFIGURACION DEL SITEMA------------- 
+
+#Direccion GPIB del dataloguer 34970A
+GPIB_ADDRESS = "GPIB0::01::INSTR"
+
+#canales de temperatura  (Slot 1: 34901A)
+
+CANAL_K = 102   #termopar k 
+CANAL_S1 = 103  #termopares S
+CANAL_S2 = 104 
+
+#Canal de control  (SLot 2: 34907A) 
+
+CANAL_CONTROL = 204   #Salida de control : canal 204
+
+
+#Tiempo maximo de espera de respuesta de comunicacion (para tener un control) PyVISA usa milisegundos
+TIMEOUT_MS = 5000  #5 segundos
+
+#Periodo de muestreo para la adquisicion de datos
+PERIODO_MUESTREO = 1.0
+
+#Limites de voltaje 
+VMIN = 0.0
+VMAX = 2.5
