@@ -1,5 +1,7 @@
 from horno.config import * 
 from horno.comunicacion import consultar_error
+
+
 def establecer_voltaje(dtg,voltaje):
 
  #funcion para establecer la tension de salida del canal de control ; dtg=dataloger; voltaje(float) :el que queremos establecer
@@ -17,6 +19,8 @@ def establecer_voltaje(dtg,voltaje):
     print(f"Voltaje establecido:{voltaje} ")
     print(f"Error al establecer voltaje:{consultar_error(dtg)}")
     return voltaje
+
+
 
 def leer_voltaje(dtg,canal): #medir el voltaje (DC) de los canales de los termopares (CANALES DE MEDIDA)
 
