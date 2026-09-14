@@ -2,14 +2,14 @@
 import time
 import csv
 from horno.temperatura import leer_temperaturas
-from horno.voltaje import leer_voltaje
+from horno.voltaje import leer_voltaje, leer_voltaje_control
 from horno.config import *
 from horno.comunicacion import consultar_error
 from pathlib import Path
 from datetime import datetime
 
 
-def registrar_datos(dtg,t_intervalo,t_total,voltaje_control,ruta_csv=None):  
+def registrar_datos(dtg,t_intervalo,t_total,ruta_csv=None):  
 
 
 #Para hacer las medidas de forma periodica y la guarda en CSV
@@ -32,7 +32,7 @@ def registrar_datos(dtg,t_intervalo,t_total,voltaje_control,ruta_csv=None):
         writer = csv.writer(fichero_csv)
 
        #Cabecera del CSV (conforme añadamos cosas cambiarla)
-        writer.writerow(["fecha_hora","tiempo_s","V_control_V","T_K_C","T_S1_C","T_S2_C","V_K_V","V_S1_V","V_S2,V"])
+        writer.writerow(["fecha_hora","tiempo_s","V_control_V","T_K_C","T_S1_C","T_S2_C","V_K_V","V_S1_V","V_S2_V"])
 
         while time.monotonic()-t0 < t_total: 
            #temperaturas 
@@ -51,7 +51,7 @@ def registrar_datos(dtg,t_intervalo,t_total,voltaje_control,ruta_csv=None):
             V_S2 = leer_voltaje(dtg, CANAL_S2)
           #  print("error V_S2:",consultar_error(dtg))
            
-        
+            voltaje_control = leer_voltaje_control(dtg)
 
             #guadamos 
             writer.writerow([fecha_hora, tiempo,voltaje_control, T_K, T_S1, T_S2,V_K,V_S1,V_S2])

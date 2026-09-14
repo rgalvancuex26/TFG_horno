@@ -25,6 +25,13 @@ def leer_voltaje(dtg,canal): #medir el voltaje (DC) de los canales de los termop
     return voltaje
 
 
+#se pone independeinte porque son dos comando distintos. ESto es para la salida del control
+def leer_voltaje_control(dtg):
+    comando = f"SOUR:VOLT? (@{CANAL_CONTROL})"
+    voltaje = float(dtg.query(comando))
+    return voltaje
+
+
 def poner_voltaje_cero(dtg):
     establecer_voltaje(dtg,0.0)
 

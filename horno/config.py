@@ -17,20 +17,18 @@ CANAL_CONTROL = 204   #Salida de control : canal 204
 #Tiempo maximo de espera de respuesta de comunicacion (para tener un control) PyVISA usa milisegundos
 TIMEOUT_MS = 15000  #uno muy corto hace que se corte la comunicacion antes de poder sacar los datos
 
-#Periodo de muestreo para la adquisicion de datos
-PERIODO_MUESTREO = 1.0
 
 #Limites de voltaje 
 VMIN = 0.0
 VMAX = 2.5
 
 #Voltaje de prueba de control 
-VCONTROL = 0.0
+VCONTROL = 0.25
 
-#tiempo de descanso entre toma de datos de temperatura del horno 
+#tiempo de descanso entre toma de datos de temperatura del horno .Es el periodo de muestreo para la adquisicion de datos
 TIME_INTERVALO_MEDIDAS = 2
 
 #tiempo total de duracion de la toma de datos 
-TIME_TOTAL = 10
+TIME_TOTAL = 600 #10 minutos 
 
 
