@@ -4,7 +4,7 @@ from horno.config import CANAL_K, CANAL_S1,CANAL_S2
 
 def leer_temperatura(dtg,tipo,canal):
 
-#leer la temperatura de un termopar en concreto conectado al dataloger (dtg); tipo:(K,S); canal del 34970A
+#leer la temperatura de un termopar en concreto conectado al datalogger (dtg); tipo:(K,S); canal del 34970A
 	
 	comando = f"MEAS:TEMP? TC,{tipo}, (@{canal})"  #comando SCPI para medir T
 	temperatura = float(dtg.query(comando))
@@ -15,7 +15,7 @@ def leer_temperatura(dtg,tipo,canal):
 
 def leer_temperaturas(dtg):
 
-#lee los tres temporares 
+#lee los tres termopares 
 	
 	T_K = leer_temperatura(dtg,"K",CANAL_K)
 	T_S1 = leer_temperatura(dtg,"S",CANAL_S1)
