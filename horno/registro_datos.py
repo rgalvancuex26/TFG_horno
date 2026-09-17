@@ -29,12 +29,12 @@ def crear_csv(ruta_csv=None):
         writer = csv.writer(fichero_csv)
     
         #Cabecera del CSV (conforme añadamos cosas cambiarla)
-        writer.writerow(["fecha_hora","fase","tiempo_total_s","tiempo_tramo_s","V_control_V","T_K_C","T_S1_C","T_S2_C","V_K_V","V_S1_V","V_S2_V"])
+        writer.writerow(["fecha_hora","fase","numero_tramo","tiempo_total_s","tiempo_tramo_s","V_control_V","T_K_C","T_S1_C","T_S2_C","V_K_V","V_S1_V","V_S2_V"])
     
     return ruta_csv
 
 
-def registrar_datos(dtg,t_intervalo,duracion,t0_global,ruta_csv,fase):  
+def registrar_datos(dtg,t_intervalo,duracion,t0_global,ruta_csv,fase,numero_tramo = None):  
 
 
     t0_tramo = time.monotonic() #instante en el que comienza una fase (calentamiento/enfriamiento) concreta
@@ -70,7 +70,7 @@ def registrar_datos(dtg,t_intervalo,duracion,t0_global,ruta_csv,fase):
             voltaje_control = leer_voltaje_control(dtg)
 
             #guadamos 
-            writer.writerow([fecha_hora,fase, tiempo_total,tiempo_tramo,voltaje_control, T_K, T_S1, T_S2,V_K,V_S1,V_S2])
+            writer.writerow([fecha_hora,fase,numero_tramo, tiempo_total,tiempo_tramo,voltaje_control, T_K, T_S1, T_S2,V_K,V_S1,V_S2])
 
            #forzamos escritura por seguridad
             fichero_csv.flush() 
@@ -107,28 +107,6 @@ def registrar_datos(dtg,t_intervalo,duracion,t0_global,ruta_csv,fase):
         
 
 
-
-
-
-
-
-#Para hacer las medidas de forma periodica. dtg(dataloger); t_intervalo(cada cuanto se toma medida); t_total = duracion total de la toma de datos
-
-""" t0 = time.monotonic() #tiempo inicial
-
-    while time.monotonic()-t0 < t_total: 
-
-        T_K,T_S1,T_S2 = leer_temperaturas(dtg)
-        print(
-            f"Tiempo: {time.monotonic()-t0:.2f} s | "
-            f"K: {T_K:.2f} °C | "
-            f"S1: {T_S1:.2f} °C | "
-            f"S2: {T_S2:.2f} °C"
-        )
-
-
-        time.sleep(t_intervalo) 
-"""
 
 """
  TODO: vale, leer_temperaturas(dtg) tarda 0.44 s aprox en ejecutarse, lo que hace que tiempo de las
