@@ -35,18 +35,30 @@ def main():
             print("===================================")
              
             establecer_voltaje(dtg,voltaje) 
-            registrar_datos(dtg, TIME_INTERVALO_MEDIDAS,DURACION_TRAMO_CALENTAMIENTO,t0_global,ruta_csv,fase="calentamiento",numero_tramo=numero_tramo) 
-            """"ENFRIAMIENTO"""
-            poner_voltaje_cero(dtg)
-            print("Registrando enfriamiento")
-            registrar_datos(dtg, TIME_INTERVALO_MEDIDAS,DURACION_ENFRIAMIENTO,t0_global,ruta_csv,fase="enfriamiento")
-            
-            
-            
-            print(f"datos guardados en el archivo :{ruta_csv} ")
+            temperatura_maxima = registrar_datos(dtg, TIME_INTERVALO_MEDIDAS,DURACION_TRAMO_CALENTAMIENTO,t0_global,ruta_csv,fase="calentamiento",numero_tramo=numero_tramo) 
+
+           #si se supera la TMAX que salga del for y se enfrie 
+            if temperatura_maxima:
+                 print("Detenemos por superar la TMax")
+                 break
+        
             #errores
             error = consultar_error(dtg)
             print(f"Estado del instrumento: {error}")
+
+
+        """"ENFRIAMIENTO"""#fuera del for ya que se enfría una vez se termine de hacer todo el barrido  
+
+        poner_voltaje_cero(dtg)
+        print("Registrando enfriamiento")
+        registrar_datos(dtg, TIME_INTERVALO_MEDIDAS,DURACION_ENFRIAMIENTO,t0_global,ruta_csv,fase="enfriamiento")
+        
+        
+        
+        print(f"datos guardados en el archivo :{ruta_csv} ")
+        #errores
+        error = consultar_error(dtg)
+        print(f"Estado del instrumento: {error}")
             
 
 

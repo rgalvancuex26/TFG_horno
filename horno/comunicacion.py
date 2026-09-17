@@ -18,7 +18,7 @@ def listar_recursos(rm):   	 #devuelve los instrumentos detectados por PyVISA
 
 #-------------------------------------------
 
-def conectar_34970A(rm):   # Abrimos comunicacion con el 34970A. dtg = objeto que representa al dataloger
+def conectar_34970A(rm):   # Abrimos comunicacion con el 34970A. dtg = objeto que representa al datalogger
 
 	dtg = rm.open_resource(GPIB_ADDRESS)
 	dtg.timeout = TIMEOUT_MS

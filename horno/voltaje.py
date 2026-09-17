@@ -4,7 +4,7 @@ from horno.comunicacion import consultar_error
 
 def establecer_voltaje(dtg,voltaje):
 
- #funcion para establecer la tension de salida del canal de control ; dtg=dataloger; voltaje(float) :el que queremos establecer
+ #funcion para establecer la tension de salida del canal de control ; dtg=datalogger; voltaje(float) :el que queremos establecer
  #DEVUELVE EL VOLTAJE APLICADO
 
     if not isinstance(voltaje,(int,float)):
