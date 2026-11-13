@@ -13,6 +13,33 @@ TIPO_TERMOPAR_K = "K"
 TIPO_TERMOPAR_S1 = "S"
 TIPO_TERMOPAR_S2 = "S"
 
+
+#clase de tolerancia de cada termopar segun IEC 60584-1 : 2013 ( mirar manual)
+
+CLASE_TERMOPAR_K = 2
+CLASE_TERMOPAR_S1 = 2
+CLASE_TERMOPAR_S2 = 2
+
+#diccionrio termopares
+
+TERMOPARES ={
+    "K":{"canal": CANAL_K, "tipo": TIPO_TERMOPAR_K, "clase": CLASE_TERMOPAR_K, "columna_csv_temperatura": "T_K_C", "columna_csv_voltaje":"V_K_V"},
+    "S1":{"canal": CANAL_S1, "tipo": TIPO_TERMOPAR_S1, "clase": CLASE_TERMOPAR_S1, "columna_csv_temperatura": "T_S1_C","columna_csv_voltaje":"V_S1_V"},
+    "S2":{"canal": CANAL_S2, "tipo": TIPO_TERMOPAR_S2, "clase": CLASE_TERMOPAR_S2, "columna_csv_temperatura": "T_S2_C","columna_csv_voltaje":"V_S2_V"},
+    
+
+} 
+
+# Exactitud del 34970A + 34901A midiendo termopares, en °C.
+# Fuente: hoja de datos Keysight/Agilent 34970A, tabla "Accuracy Specifications".
+# Incluye error de medida, de conmutación y de conversión; NO incluye el termopar.
+# Formato: lista de (T_min, T_max, exactitud_C)
+EXACTITUD_DATALOGGER_TC = {
+    "K": [(-100.0, 1200.0, 1.0)],
+    "S": [(-50.0, 400.0, 1.8), (400.0, 1760.0, 1.2)],
+}
+
+
 #Canal de control  (SLot 2: 34907A) 
 
 CANAL_CONTROL = 204   #Salida de control : canal 204
