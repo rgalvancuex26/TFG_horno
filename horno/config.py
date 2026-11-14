@@ -58,8 +58,11 @@ TMAX = 550.0
 
 
 #Voltaje de prueba de control 
-VCONTROL = 0.25
-V_CALIBRACION =[0.25,0.50,0.75,1.00,1.25,1.50,1.75,2.00] 
+VCONTROL = 0.25 
+#V_CALIBRACION =[0.25,0.50,0.75,1.00,1.25,1.50,1.75,2.00]
+# Para el estudio del criterio de establilzacion para sacar el enfriamiento
+V_CALIBRACION =[2.00]  
+
 
 
 
@@ -69,9 +72,12 @@ TIME_INTERVALO_MEDIDAS = 60   # tomar una medida por minuto
 #tiempo total de duracion de la toma de datos 
 # TIME_TOTAL = 1800 #10 minutos lo cambiamos por :
 #duracion del escalón de voltaje (SEGUNDOS)
-DURACION_TRAMO_CALENTAMIENTO = 7*60*60  # TODO:  esto es una prueba, luego colocar mas de 4 horas para buena estabilizacion
+# #DURACION_TRAMO_CALENTAMIENTO = 7*60*60  # TODO:  esto es una prueba, luego colocar mas de 4 horas para buena estabilizacion
 #tiempo en el que registramos el enfriamiento  (SEGUNDOS)
-DURACION_ENFRIAMIENTO = 7*60 * 60
+#DURACION_ENFRIAMIENTO = 7*60 * 60
+DURACION_TRAMO_CALENTAMIENTO = 10*60*60  # TODO:  esto es una prueba, luego colocar mas de 4 horas para buena estabilizacion
+#tiempo en el que registramos el enfriamiento  (SEGUNDOS)
+DURACION_ENFRIAMIENTO = 15*60 * 60
 
 
 
