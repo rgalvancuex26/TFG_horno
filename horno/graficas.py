@@ -1,0 +1,73 @@
+"""Gráficas comunes de los análisis del horno.
+
+En todas, «curvas» es una lista de (nombre_termopar, T, r), donde r es lo que devuelve ajuste_exp.
+"""
+import matplotlib
+matplotlib.use("Agg")              # guardar figuras en archivo sin abrir ventanas
+import matplotlib.pyplot as plt
+
+from horno.analisis import derivada, derivada_ajuste, modelo
+
+COLORES = {"K": "#f4c15b", "S1": "#eb80c9", "S2": "#aedaca"}
+
+
+def guardar(fig, ruta):
+    """Ajusta márgenes, guarda la figura y la cierra."""
+    fig.tight_layout()
+    fig.savefig(ruta, dpi=200)
+    plt.close(fig)
+
+
+def grafica_ajuste_expo(titulo, t, curvas, ruta):
+    """Una gráfica por termopar: datos (puntos) y ajuste exponencial (línea)."""
+    fig, ejes = plt.subplots(1, len(curvas), figsize=(11, 3.6))
+    for eje, (nombre, T, r) in zip(ejes, curvas):
+        eje.plot(t / 60, T, "o", ms=2.5, alpha=0.45, color=COLORES.get(nombre), label="Datos")
+        eje.plot(t / 60, modelo(t, r["T0_C"], r["T1_C"], r["beta_1_s"]), "k", lw=1.3, label="Ajuste")
+        eje.set_title(f"Termopar {nombre}  (R² = {r['R2']:.4f})")
+        eje.set_xlabel("Tiempo (min)")
+        eje.grid(alpha=0.3)
+        eje.legend(loc="best", frameon=False)
+    ejes[0].set_ylabel("Temperatura (°C)")
+    fig.suptitle(titulo)
+    guardar(fig, ruta)
+
+
+def grafica_derivadas(titulo, t, curvas, ruta):
+    """Una gráfica por termopar: derivada de los datos (puntos) y del ajuste (línea)."""
+    fig, ejes = plt.subplots(1, len(curvas), figsize=(11, 3.6))
+    for eje, (nombre, T, r) in zip(ejes, curvas):
+        eje.plot(t / 60, derivada(t, T), "o", ms=2.5, alpha=0.45, color=COLORES.get(nombre), label="Datos")
+        eje.plot(t / 60, derivada_ajuste(t, r), "k", lw=1.3, label="Ajuste")
+        eje.set_title(f"Termopar {nombre}")
+        eje.set_xlabel("Tiempo (min)")
+        eje.axhline(0, color="gray", lw=0.6)
+        eje.grid(alpha=0.3)
+        eje.legend(frameon=False)
+    ejes[0].set_ylabel("dT/dt (°C/min)")
+    fig.suptitle(titulo)
+    guardar(fig, ruta)
+
+
+def grafica_derivadas_comparadas(series, ruta, minutos_ampliados=20):
+    """Derivadas de los termopares juntas para comparar.
+
+    series: diccionario {nombre de la curva (fase o tramo): (t, curvas)}. Una columna por curva;
+    arriba completa y abajo los primeros minutos ampliados.
+    """
+    fig, ejes = plt.subplots(2, len(series), figsize=(6 * len(series), 7), squeeze=False)
+    for columna, (nombre_curva, (t, curvas)) in enumerate(series.items()):
+        for nombre, T, r in curvas:
+            for fila in (0, 1):
+                ejes[fila, columna].plot(t / 60, derivada(t, T), "o-", ms=2.5, lw=1,
+                                         color=COLORES.get(nombre), label=nombre)
+        ejes[0, columna].set_title(f"{nombre_curva}: los tres termopares")
+        ejes[1, columna].set_title(f"{nombre_curva}: primeros {minutos_ampliados} minutos")
+        ejes[1, columna].set_xlim(0, minutos_ampliados)
+    for eje in ejes.flat:
+        eje.set_xlabel("Tiempo (min)")
+        eje.set_ylabel("dT/dt (°C/min)")
+        eje.axhline(0, color="gray", lw=0.6)
+        eje.grid(alpha=0.3)
+        eje.legend(frameon=False, fontsize=8)
+    guardar(fig, ruta)

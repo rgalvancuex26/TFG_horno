@@ -1,16 +1,13 @@
-import math
-import sys
-from datetime import datetime
-from pathlib import Path
-import matplotlib
-matplotlib.use("Agg") 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.optimize import curve_fit
-from scipy.stats import linregress 
+
+from scipy.stats import linregress
 from sklearn.metrics import r2_score
+
 from horno.config import TERMOPARES
+from horno.analisis import CARPETA_PROCESADOS, ajuste_exp, elegir_archivo
+from horno.graficas import COLORES, grafica_ajuste_expo, guardar, plt
+from horno import informe_pdf as pdf
 
 """analisis de las curvas de calentamiento del horno
 
@@ -20,61 +17,7 @@ para cada voltaje y cada termopar hacemos un ajuste del tipo T(t)= T1 + (T0-T1)e
 - guardamos en CSV, graficas e informe PDF
 """
 
-CARPETA_PROYECTO = Path(__file__).resolve().parents[1]
-CARPETA_RAW = CARPETA_PROYECTO / "data" / "raw"
-CARPETA_PROCESADOS = CARPETA_PROYECTO / "data" / "processed"
 
-
-COLORES = {"K": "#f4c15b", "S1": "#eb80c9", "S2": "#aedaca"}
-
-"""Para seleccionar un fichero en especifico: 
-     python3 -m analisis.analisis_calentamiento fichero_X.csv  TODO: HACER INTERFRAZ
-"""
-
-def elegir_archivo(): 
-    if len(sys.argv) > 1: 
-        ruta = Path(sys.argv[1])
-        if not ruta.exists(): 
-            ruta = CARPETA_RAW / ruta.name
-        return ruta
-    registros = sorted(CARPETA_RAW.glob("*.csv"), reverse=True)   # más reciente primero
-    for i, registro in enumerate(registros, start=1):
-        print(f"  [{i}] {registro.name}")
-    respuesta = input("Número del registro (Enter = el más reciente): ").strip()
-    return registros[int(respuesta) - 1 if respuesta else 0]
-
-
-#----------------------------------- ajuste exponencial de cada curva para sacar T1,beta
-
-def modelo(t,T0,T1,beta): 
-    return T1 + (T0-T1) * np.exp(-beta * t)
-
-
-def ajuste_exp(t,T): 
-
-   #valores iniciales
-   T0_ini = T[0]
-   T1_ini = T[-20].mean()
-   t_63 = t[np.argmax(T >= T0_ini + 0.632 * (T1_ini - T0_ini))]  
-   beta_ini = 1 / t_63 if t_63 > 0 else 1 / 3000
-
-   parametros,covarianza = curve_fit(
-       modelo,t,T,
-       p0 =[T0_ini,T1_ini,beta_ini], 
-        bounds=([-np.inf, -np.inf, 0], [np.inf, np.inf, np.inf]), 
-   )
-
-   T0,T1,beta = parametros
-   error_T0,error_T1,error_beta = np.sqrt(np.diag(covarianza))
-
-   r2 = r2_score(T,modelo(t,T0,T1,beta))
-   return {
-        "T0_C": T0, "error_T0_C": error_T0,
-        "T1_C": T1, "error_T1_C": error_T1,
-        "beta_1_s": beta, "error_beta_1_s": error_beta,
-        "tau_s": 1 / beta, "error_tau_s": error_beta / beta**2,   # tau = 1/beta
-        "R2": r2,
-    }
 
 #---------- ajuste lineal de T1 frente al voltaje    T1 = a + b*V
 
@@ -99,20 +42,6 @@ def ajuste_lineal(resultados):
 
 #-----------graficas
 
-def grafica_ajuste_expo(tramo,voltaje,t,curvas,ruta): 
-    fig, ejes = plt.subplots(1, len(curvas), figsize=(11, 3.6))
-    for eje, (nombre, T, r) in zip(ejes, curvas):
-        eje.plot(t / 60, T, "o", ms=2.5, alpha=0.45, color=COLORES.get(nombre), label="Datos")
-        eje.plot(t / 60, modelo(t, r["T0_C"], r["T1_C"], r["beta_1_s"]), "k", lw=1.3, label="Ajuste")
-        eje.set_title(f"Termopar {nombre}  (R² = {r['R2']:.4f})")
-        eje.set_xlabel("Tiempo en el tramo (min)")
-        eje.grid(alpha=0.3)
-        eje.legend(loc="lower right", frameon=False)
-    ejes[0].set_ylabel("Temperatura (°C)")
-    fig.suptitle(f"Tramo {tramo} · V_control = {voltaje:.2f} V")
-    fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
-    plt.close(fig)
 
 def grafica_ajuste_lineal(resultados,rectas,ruta):
     fig, eje = plt.subplots(figsize=(6.4, 4))
@@ -128,80 +57,31 @@ def grafica_ajuste_lineal(resultados,rectas,ruta):
     eje.set_title("Temperatura de equilibrio frente al voltaje")
     eje.grid(alpha=0.3)
     eje.legend(frameon=False, fontsize=8)
-    fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
-    plt.close(fig)
+    guardar(fig,ruta)
 
 
 #-----------------pdf
   
-
-
 def generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, figuras_tramos, figura_recta):
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import cm
-    from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate,
-                                    Spacer, Table, TableStyle)
+    contenido = pdf.encabezado("Análisis de las curvas de calentamiento del horno", ruta_csv) + [
+        pdf.descripcion_ajuste_exp(),
+        pdf.Spacer(1, 8),
+        pdf.titulo("Tabla 1. Ajuste exponencial de cada tramo"),
+        pdf.tabla_ajuste_exp(resultados, "numero_tramo", "Tramo"),
+        pdf.PageBreak(),
+        pdf.titulo("Tabla 2. Ajuste lineal T1 = a + b·V"),
+        pdf.tabla(["Termopar", "Pendiente b (°C/V)", "Ordenada a (°C)", pdf.R2],
+                  [[f["termopar"],
+                    f"{f['pendiente_C_V']:.1f} ± {f['error_pendiente_C_V']:.1f}",
+                    f"{f['ordenada_C']:.1f} ± {f['error_ordenada_C']:.1f}",
+                    f"{f['R2']:.4f}"] for _, f in rectas.iterrows()]),
+        pdf.Spacer(1, 10),
+        pdf.imagen(figura_recta, 15 * pdf.cm),
+        pdf.PageBreak(),
+        pdf.titulo("Ajuste de cada tramo"),
+    ] + pdf.figuras(figuras_tramos)
+    pdf.guardar_pdf(ruta_pdf, contenido)
 
-    BETA, TAU, R2 = "beta", "tau", "R<super>2</super>"
-
-    estilos = getSampleStyleSheet()
-    texto = estilos["BodyText"]
-    cabecera = ParagraphStyle("cabecera", fontName="Helvetica-Bold", fontSize=8, alignment=1)
-
-    def tabla(columnas, filas):
-        # Las cabeceras van como Paragraph para poder usar superíndices
-        t = Table([[Paragraph(c, cabecera) for c in columnas]] + filas, repeatRows=1)
-        t.setStyle(TableStyle([
-            ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e4e3df")),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f6f6f4")]),
-            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ]))
-        return t
-
-    def imagen(ruta, ancho=17 * cm):
-        img = Image(str(ruta))
-        img.drawHeight *= ancho / img.drawWidth
-        img.drawWidth = ancho
-        return img
-
-    contenido = [
-        Paragraph("Análisis de las curvas de calentamiento del horno", estilos["Title"]),
-        Paragraph(f"<b>Registro:</b> {ruta_csv.name} &nbsp;&nbsp; "
-                  f"<b>Fecha del análisis:</b> {datetime.now():%Y-%m-%d %H:%M}", texto),
-        Paragraph(f"Modelo: T(t) = T1 + (T0 - T1)·exp(-{BETA}·t), con {TAU} = 1/{BETA}. Ajuste por "
-                  "mínimos cuadrados (scipy.optimize.curve_fit). Los errores son la raíz de la "
-                  "diagonal de la matriz de covarianza del ajuste.", texto),
-        Spacer(1, 8),
-        Paragraph("Tabla 1. Ajuste exponencial de cada tramo", estilos["Heading2"]),
-        tabla(["Tramo", "V (V)", "TC", "T1 (°C)", f"{BETA} (10<super>-4</super> s<super>-1</super>)",
-               f"{TAU} (s)", R2],
-              [[f["numero_tramo"], f"{f['V_control_V']:.2f}", f["termopar"],
-                f"{f['T1_C']:.2f} ± {f['error_T1_C']:.2f}",
-                f"{f['beta_1_s'] * 1e4:.3f} ± {f['error_beta_1_s'] * 1e4:.3f}",
-                f"{f['tau_s']:.0f} ± {f['error_tau_s']:.0f}",
-                f"{f['R2']:.4f}"] for _, f in resultados.iterrows()]),
-        PageBreak(),
-        Paragraph("Tabla 2. Ajuste lineal T1 = a + b·V", estilos["Heading2"]),
-        tabla(["Termopar", "Pendiente b (°C/V)", "Ordenada a (°C)", R2],
-              [[f["termopar"],
-                f"{f['pendiente_C_V']:.1f} ± {f['error_pendiente_C_V']:.1f}",
-                f"{f['ordenada_C']:.1f} ± {f['error_ordenada_C']:.1f}",
-                f"{f['R2']:.4f}"] for _, f in rectas.iterrows()]),
-        Spacer(1, 10),
-        imagen(figura_recta, 15 * cm),
-        PageBreak(),
-        Paragraph("Ajuste de cada tramo", estilos["Heading2"]),
-    ]
-    for ruta in figuras_tramos:
-        contenido += [imagen(ruta), Spacer(1, 8)]
-
-    SimpleDocTemplate(str(ruta_pdf), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
-                      topMargin=1.8 * cm, bottomMargin=1.8 * cm).build(contenido)
 
 
 
@@ -233,7 +113,7 @@ def main():
                   f"beta = {r['beta_1_s']:.3e} ± {r['error_beta_1_s']:.1e} 1/s   R² = {r['R2']:.4f}")
 
         ruta_grafica = carpeta / f"tramo_{tramo:02d}.png"
-        grafica_ajuste_expo(tramo, voltaje, t, curvas, ruta_grafica)
+        grafica_ajuste_expo(f"Tramo {tramo} · V_control = {voltaje:.2f} V", t, curvas, ruta_grafica)
         figuras_tramos.append(ruta_grafica)
 
     resultados = pd.DataFrame(filas)
@@ -245,26 +125,14 @@ def main():
     print("\nAjuste lineal T1 = a + b·V")
     print(rectas.to_string(index=False))
 
-    grafica_ajust_lineal = carpeta / "T1_vs_V.png"
-    grafica_ajuste_lineal(resultados, rectas, grafica_ajust_lineal)
+    figura_recta = carpeta / "T1_vs_V.png"
+    grafica_ajuste_lineal(resultados, rectas, figura_recta)
 
     # --- Informe PDF ---
     ruta_pdf = carpeta / f"informe_calentamiento_{ruta_csv.stem}.pdf"
-    generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, figuras_tramos, grafica_ajust_lineal)
+    generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, figuras_tramos, figura_recta)
     print(f"\nResultados guardados en {carpeta}")
 
 
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
-
-
-
-
-
-
