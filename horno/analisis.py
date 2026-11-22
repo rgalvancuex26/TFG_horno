@@ -1,11 +1,11 @@
 #FUnciones comunes al analisis de las curvas del horno 
 import sys 
 from pathlib import Path
-
+import pandas as pd
 import numpy as np
 from scipy.optimize import curve_fit
 from sklearn.metrics import r2_score
-
+from horno.config import PERIODO_CONTROL_PI,TAU_C_PI
 CARPETA_PROYECTO = Path(__file__).resolve().parents[1]
 CARPETA_RAW = CARPETA_PROYECTO / "data" / "raw"
 CARPETA_PROCESADOS = CARPETA_PROYECTO / "data" / "processed"
@@ -26,6 +26,15 @@ def elegir_archivo():
 
 def modelo(t,T0,T1,beta): 
     return T1 + (T0-T1) * np.exp(-beta * t)
+
+#MOdelo con retardo (mirar apuntes, es el mismo pero desplazado temporalmente)
+# theta = retardo
+
+def modelo_retardo(t,T0,T1,beta,theta):
+    return np.where(t< theta,T0,modelo(t-theta,T0,T1,beta) )
+    
+
+
 def ajuste_exp(t,T): 
 
    #valores iniciales
@@ -51,6 +60,35 @@ def ajuste_exp(t,T):
         "tau_s": 1 / beta, "error_tau_s": error_beta / beta**2,   # tau = 1/beta
         "R2": r2,
     }
+
+def ajuste_exp_retardo(t,T): 
+    T0 = T[0]
+   #hacemos ajuste sin retardo primeor para trabajar con la T1 y beta obtenidas antes y así iterar cerca
+    r = ajuste_exp(t,T)
+    parametros,covarianza = curve_fit(
+        lambda t,T1,beta,theta:modelo_retardo(t,T0,T1,beta,theta),t,T,
+        p0=[r["T1_C"], r["beta_1_s"], 60],#le metemos un theta 60s
+        bounds=([-np.inf, 0, 0], [np.inf, np.inf, t[-1] / 10]),#CONDICIONES DEL THETA, positivo y menor al 10 % de la duracion de la curva
+           
+    )
+    T1,beta,theta = parametros
+    error_T1, error_beta, error_theta = np.sqrt(np.diag(covarianza))
+    r2 = r2_score(T,modelo_retardo(t,T0,T1,beta,theta))
+    return {
+        "T_inicio_C": T0,
+        "T1_ret_C": T1, "error_T1_ret_C": error_T1,
+        "tau1_s": 1 / beta, "error_tau1_s": error_beta / beta**2,
+        "theta_s": theta, "error_theta_s": error_theta,
+        "R2_ret": r2,
+    }
+#declaro un diccionario con los dos ajustes
+def ajustes(t,T):
+    return  {**ajuste_exp(t, T), **ajuste_exp_retardo(t, T)}
+
+
+ 
+
+
 #Derviadas
 
 def derivada(t, T):
@@ -70,5 +108,38 @@ def velocidad_maxima(t, T):
     return {"dTdt_max_C_min": dTdt[i], "t_dTdt_max_min": t[i] / 60}
 
 
+#GANANCIA LOCAL K = (Tn-Tn-1)/(Vn-Vn-1) (las temperaturas son las de equilibrio)
+#tener en cuenta que para la primera curva el horno comienza apagado y a temperatura ambienre
+
+def ganancias(resultados): 
+   resultados = resultados.copy()
+   for nombre, filas in resultados.groupby("termopar",sort=False) :
+        V_antes = np.concatenate([[0.0], filas["V_control_V"].to_numpy()[:-1]])
+        T_antes = np.concatenate([[filas["T_inicio_C"].iloc[0]], filas["T1_C"].to_numpy()[:-1]])
+        error_T_antes = np.concatenate([[0.0], filas["error_T1_C"].to_numpy()[:-1]])
+        dV = filas["V_control_V"].to_numpy() - V_antes
+        dT = filas["T1_C"].to_numpy() - T_antes
+        resultados.loc[filas.index, "dV_V"] = dV
+        resultados.loc[filas.index, "dT_inf_C"] = dT
+        resultados.loc[filas.index, "k_C_V"] = dT / dV
+        resultados.loc[filas.index, "error_k_C_V"] = np.sqrt(filas["error_T1_C"]**2 + error_T_antes**2) / np.abs(dV)#calculo del error por cuadratura 
+   return resultados
+
+#constantes del PI con las reglas SIMC (mirar las formulas, estan en la libreta)
+def simc(k,tau1,theta,tau_c):
+
+    Kp = tau1 / ( k*(tau_c + theta))
+    Ti = min(tau1, 4*(tau_c + theta))
+    Ki = Kp/Ti
+    return{"tau_c_s":tau_c,"Kp_V/C":Kp,"Ti_s":Ti,"Ki_V/(C*s)":Ki} 
+
+def constantes_pi ( resultados,columna,h=PERIODO_CONTROL_PI,lista_tau_c = TAU_C_PI):
+   #theta efectivo = theta + h/2 ( apuntes) 
+   filas =[]
+   for _, f in resultados.iterrows():
+       theta_ef =  f["theta_s"] + h / 2
+       for tau_c in [theta_ef] + list(lista_tau_c):
+            filas.append({columna: f[columna], "termopar": f["termopar"], "k_C_V": f["k_C_V"], "tau1_s": f["tau1_s"], "theta_ef_s": theta_ef, **simc(f["k_C_V"], f["tau1_s"], theta_ef, tau_c)})
+   return pd.DataFrame(filas)
 
 

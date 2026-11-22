@@ -4,8 +4,8 @@ import pandas as pd
 from scipy.stats import linregress
 from sklearn.metrics import r2_score
 
-from horno.config import TERMOPARES
-from horno.analisis import CARPETA_PROCESADOS, ajuste_exp, elegir_archivo
+from horno.config import TERMOPARES,PERIODO_CONTROL_PI,TAU_C_PI
+from horno.analisis import CARPETA_PROCESADOS, ajuste_exp, elegir_archivo,ajustes,constantes_pi,ganancias,constantes_pi 
 from horno.graficas import COLORES, grafica_ajuste_expo, guardar, plt
 from horno import informe_pdf as pdf
 
@@ -62,7 +62,7 @@ def grafica_ajuste_lineal(resultados,rectas,ruta):
 
 #-----------------pdf
   
-def generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, figuras_tramos, figura_recta):
+def generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, pi,figuras_tramos, figura_recta):
     contenido = pdf.encabezado("Análisis de las curvas de calentamiento del horno", ruta_csv) + [
         pdf.descripcion_ajuste_exp(),
         pdf.Spacer(1, 8),
@@ -78,7 +78,15 @@ def generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, figuras_tramos, figura_r
         pdf.Spacer(1, 10),
         pdf.imagen(figura_recta, 15 * pdf.cm),
         pdf.PageBreak(),
-        pdf.titulo("Ajuste de cada tramo"),
+        pdf.titulo("Tabla 3. Ajuste con retardo y ganancia local de cada tramo"),
+        pdf.descripcion_pi(PERIODO_CONTROL_PI, TAU_C_PI),
+        pdf.Spacer(1, 6),
+        pdf.tabla_retardo(resultados, "numero_tramo", "Tramo"),
+        pdf.PageBreak(),
+        pdf.titulo("Tabla 4. Constantes del PI (SIMC) de cada tramo"),
+        pdf.tabla_pi(pi, "numero_tramo", "Tramo"),
+        pdf.PageBreak(),
+        pdf.titulo("Ajuste de cada tramo (completo y primeros 20 minutos)"),
     ] + pdf.figuras(figuras_tramos)
     pdf.guardar_pdf(ruta_pdf, contenido)
 
@@ -105,19 +113,28 @@ def main():
 
         for nombre, info in TERMOPARES.items():
             T = datos_tramo[info["columna_csv_temperatura"]].to_numpy()
-            r = ajuste_exp(t, T)
+           # r = ajuste_exp(t, T)
+            r = ajustes(t,T)
             filas.append({"numero_tramo": tramo, "V_control_V": voltaje, "termopar": nombre, **r})
             curvas.append((nombre, T, r))
             print(f"Tramo {tramo} ({voltaje:.2f} V) {nombre:>2}:  "
                   f"T1 = {r['T1_C']:.2f} ± {r['error_T1_C']:.2f} °C   "
-                  f"beta = {r['beta_1_s']:.3e} ± {r['error_beta_1_s']:.1e} 1/s   R² = {r['R2']:.4f}")
+                  f"beta = {r['beta_1_s']:.3e} ± {r['error_beta_1_s']:.1e} 1/s   R² = {r['R2']:.4f}"
+                  f"theta = {r['theta_s']:.0f} ± {r['error_theta_s']:.0f} s")
 
-        ruta_grafica = carpeta / f"tramo_{tramo:02d}.png"
-        grafica_ajuste_expo(f"Tramo {tramo} · V_control = {voltaje:.2f} V", t, curvas, ruta_grafica)
-        figuras_tramos.append(ruta_grafica)
+        titulo = f"Tramo {tramo} · V_control = {voltaje:.2f} V"
+        grafica_ajuste_expo(titulo, t, curvas, carpeta / f"tramo_{tramo:02d}.png")
+        grafica_ajuste_expo(f"{titulo} · primeros 20 min", t, curvas, carpeta / f"tramo_{tramo:02d}_inicio.png", 20)
+        figuras_tramos += [carpeta / f"tramo_{tramo:02d}.png", carpeta / f"tramo_{tramo:02d}_inicio.png"]
 
-    resultados = pd.DataFrame(filas)
+    resultados = ganancias(pd.DataFrame(filas))               # añade dV, dT_inf y k
     resultados.to_csv(carpeta / "resultados_ajuste_exponencial.csv", index=False)
+
+    # --- Constantes del PI (SIMC) ---
+    pi = constantes_pi(resultados, "numero_tramo")
+    pi.to_csv(carpeta / "resultados_pi_simc.csv", index=False)
+    print("\nConstantes del PI (SIMC)")
+    print(pi.to_string(index=False, float_format="%.4g"))
 
     # --- Ajuste lineal T1 frente a V ---
     rectas = ajuste_lineal(resultados)
@@ -130,7 +147,7 @@ def main():
 
     # --- Informe PDF ---
     ruta_pdf = carpeta / f"informe_calentamiento_{ruta_csv.stem}.pdf"
-    generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, figuras_tramos, figura_recta)
+    generar_pdf(ruta_pdf, ruta_csv, resultados, rectas, pi, figuras_tramos, figura_recta)
     print(f"\nResultados guardados en {carpeta}")
 
 

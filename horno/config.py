@@ -79,6 +79,13 @@ DURACION_TRAMO_CALENTAMIENTO = 10*60*60  # TODO:  esto es una prueba, luego colo
 #tiempo en el que registramos el enfriamiento  (SEGUNDOS)
 DURACION_ENFRIAMIENTO = 15*60 * 60
 
+#----------PARA EL CALCULO DE LAS CONSTANTES DEL PI
+# De momento probamos con las reglas SIMC (paper Skogestad)
+PERIODO_CONTROL_PI = 60 #segundos. Cada cuanto actuará el PI
+
+TAU_C_PI =[300,600,1200]  #rapidez pedid. Lo elegimos nosotros, el paper recomienda qeu sea igual a la ganancia pero que cuanto mayor sea más suave y rousto. De momento dejo esto y a ver que tal 
+ 
+
 
 
 

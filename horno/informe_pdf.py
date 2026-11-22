@@ -65,6 +65,36 @@ def tabla_ajuste_exp(resultados, columna, nombre_columna):
                    f"{f['beta_1_s'] * 1e4:.3f} ± {f['error_beta_1_s'] * 1e4:.3f}",
                    f"{f['tau_s']:.0f} ± {f['error_tau_s']:.0f}",
                    f"{f['R2']:.4f}"] for _, f in resultados.iterrows()])
+def descripcion_pi(h, lista_tau_c):
+    return parrafo(
+        "Constantes del PI con las reglas SIMC (Skogestad, 2003, sec. 3.3). Modelo de primer orden con retardo: "
+        "T(t) = T0 si t &lt; theta; T(t) = T1 + (T0 - T1)·exp(-(t - theta)/tau1) si t &gt;= theta, ajustado con T0 "
+        "fija en la primera medida. Ganancia local k = dT_inf/dV entre curvas consecutivas (antes de la primera, "
+        f"0 V y la temperatura inicial). Retardo efectivo theta_ef = theta + h/2, con h = {h} s. "
+        "Kp = tau1/(k(tau_c + theta_ef)), Ti = min(tau1, 4(tau_c + theta_ef)), Ki = Kp/Ti. tau_c es una "
+        f"elección de diseño: se calcula para tau_c = theta_ef (referencia del paper) y {', '.join(map(str, lista_tau_c))} s.")
+
+
+def tabla_retardo(resultados, columna, nombre_columna):
+    """Comparación de los ajustes sin y con retardo, y ganancia local de cada curva."""
+    return tabla([nombre_columna, "TC", f"{R2} sin retardo", f"{R2} con retardo", "theta (s)", "tau1 (s)",
+                  "dV (V)", "k (°C/V)"],
+                 [[f[columna], f["termopar"], f"{f['R2']:.4f}", f"{f['R2_ret']:.4f}",
+                   f"{f['theta_s']:.0f} ± {f['error_theta_s']:.0f}",
+                   f"{f['tau1_s']:.0f} ± {f['error_tau1_s']:.0f}",
+                   f"{f['dV_V']:.2f}", f"{f['k_C_V']:.1f} ± {f['error_k_C_V']:.1f}"]
+                  for _, f in resultados.iterrows()])
+
+
+def tabla_pi(pi, columna, nombre_columna):
+    """Kp (V/°C) y Ti (s) de cada curva y termopar: una columna por cada tau_c (la primera, tau_c = theta_ef)."""
+    filas, lista_tau_c = [], None
+    for (valor, termopar), grupo in pi.groupby([columna, "termopar"], sort=False):
+        filas.append([valor, termopar, f"{grupo['theta_ef_s'].iloc[0]:.0f}"] +
+                     [f"{f['Kp_V/C']:.3f} / {f['Ti_s']:.0f}" for _, f in grupo.iterrows()])
+        lista_tau_c = grupo["tau_c_s"].iloc[1:]                     # los tau_c fijos (el primero es theta_ef)
+    cabeceras = ["tau_c = theta_ef"] + [f"tau_c = {tau_c:.0f} s" for tau_c in lista_tau_c]
+    return tabla([nombre_columna, "TC", "theta_ef (s)"] + [f"Kp / Ti<br/>{c}" for c in cabeceras], filas)
 
 
 def figuras(rutas):

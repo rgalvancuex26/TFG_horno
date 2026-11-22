@@ -6,7 +6,7 @@ import matplotlib
 matplotlib.use("Agg")              # guardar figuras en archivo sin abrir ventanas
 import matplotlib.pyplot as plt
 
-from horno.analisis import derivada, derivada_ajuste, modelo
+from horno.analisis import derivada, derivada_ajuste, modelo,modelo_retardo
 
 COLORES = {"K": "#f4c15b", "S1": "#eb80c9", "S2": "#aedaca"}
 
@@ -18,16 +18,24 @@ def guardar(fig, ruta):
     plt.close(fig)
 
 
-def grafica_ajuste_expo(titulo, t, curvas, ruta):
+def grafica_ajuste_expo(titulo, t, curvas, ruta,minutos = None):
     """Una gráfica por termopar: datos (puntos) y ajuste exponencial (línea)."""
     fig, ejes = plt.subplots(1, len(curvas), figsize=(11, 3.6))
     for eje, (nombre, T, r) in zip(ejes, curvas):
         eje.plot(t / 60, T, "o", ms=2.5, alpha=0.45, color=COLORES.get(nombre), label="Datos")
         eje.plot(t / 60, modelo(t, r["T0_C"], r["T1_C"], r["beta_1_s"]), "k", lw=1.3, label="Ajuste")
+       #para el modelo con el retardo
+        if "theta_s" in r:
+            eje.plot(t / 60, modelo_retardo(t, r["T_inicio_C"], r["T1_ret_C"], 1 / r["tau1_s"], r["theta_s"]),
+                     "--", color="tab:blue", lw=1.3, label=f"Con retardo (θ = {r['theta_s']:.0f} s)")
+        if minutos:
+            zona = t <= minutos * 60
+            eje.set_xlim(0, minutos)
+            eje.set_ylim(T[zona].min() - 2, T[zona].max() + 2)
         eje.set_title(f"Termopar {nombre}  (R² = {r['R2']:.4f})")
         eje.set_xlabel("Tiempo (min)")
         eje.grid(alpha=0.3)
-        eje.legend(loc="best", frameon=False)
+        eje.legend(loc="best", frameon=False, fontsize=8)
     ejes[0].set_ylabel("Temperatura (°C)")
     fig.suptitle(titulo)
     guardar(fig, ruta)
