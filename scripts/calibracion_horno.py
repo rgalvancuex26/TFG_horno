@@ -33,9 +33,10 @@ def main():
                 f"Aplicando {voltaje:.2f} V"
             )
             print("===================================")
+            fase = "enfriamiento" if voltaje == 0 else "calentamiento"
              
             establecer_voltaje(dtg,voltaje) 
-            temperatura_maxima = registrar_datos(dtg, TIME_INTERVALO_MEDIDAS,DURACION_TRAMO_CALENTAMIENTO,t0_global,ruta_csv,fase="calentamiento",numero_tramo=numero_tramo) 
+            temperatura_maxima = registrar_datos(dtg, TIME_INTERVALO_MEDIDAS,DURACION_TRAMO_CALENTAMIENTO,t0_global,ruta_csv,fase=fase,numero_tramo=numero_tramo) 
 
            #si se supera la TMAX que salga del for y se enfrie 
             if temperatura_maxima:
