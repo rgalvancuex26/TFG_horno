@@ -39,7 +39,7 @@ def ajuste_exp(t,T):
 
    #valores iniciales
    T0_ini = T[0]
-   T1_ini = T[-20].mean()
+   T1_ini = T[-20:].mean()
    t_63 = t[np.argmax(T >= T0_ini + 0.632 * (T1_ini - T0_ini))]  
    beta_ini = 1 / t_63 if t_63 > 0 else 1 / 3000
 

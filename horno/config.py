@@ -61,30 +61,31 @@ TMAX = 550.0
 VCONTROL = 0.25 
 #V_CALIBRACION =[0.25,0.50,0.75,1.00,1.25,1.50,1.75,2.00]
 # Para el estudio del criterio de establilzacion para sacar el enfriamiento
-V_CALIBRACION =[2.00]  
+V_CALIBRACION =[0.25,0,0.25,0,0.50,0.25,0.50,0.25,0.75,0.50,0.75,0.50,1.00,0.75,1.00,0.75,1.25,1.00,1.25,1.00,1.50,1.25,1.50,1.25,1.75,1.50,1.75,1.50,2.00,1.75,2.00,1.75]  
 
 
 
 
 #tiempo de descanso entre toma de datos de temperatura del horno .Es el periodo de muestreo para la adquisicion de datos (SEGUNDOS)
-TIME_INTERVALO_MEDIDAS = 60   # tomar una medida por minuto 
-
+#TIME_INTERVALO_MEDIDAS = 60   # tomar una medida por minuto 
+TIME_INTERVALO_MEDIDAS = 2
 #tiempo total de duracion de la toma de datos 
 # TIME_TOTAL = 1800 #10 minutos lo cambiamos por :
 #duracion del escalón de voltaje (SEGUNDOS)
 # #DURACION_TRAMO_CALENTAMIENTO = 7*60*60  # TODO:  esto es una prueba, luego colocar mas de 4 horas para buena estabilizacion
 #tiempo en el que registramos el enfriamiento  (SEGUNDOS)
 #DURACION_ENFRIAMIENTO = 7*60 * 60
-DURACION_TRAMO_CALENTAMIENTO = 10*60*60  # TODO:  esto es una prueba, luego colocar mas de 4 horas para buena estabilizacion
+# #DURACION_TRAMO_CALENTAMIENTO = 10*60*60  # TODO:  esto es una prueba, luego colocar mas de 4 horas para buena estabilizacion
+DURACION_TRAMO_CALENTAMIENTO = 30*60 
 #tiempo en el que registramos el enfriamiento  (SEGUNDOS)
-DURACION_ENFRIAMIENTO = 15*60 * 60
+DURACION_ENFRIAMIENTO = 30 * 60
 
 #----------PARA EL CALCULO DE LAS CONSTANTES DEL PI
 # De momento probamos con las reglas SIMC (paper Skogestad)
 PERIODO_CONTROL_PI = 60 #segundos. Cada cuanto actuará el PI
 
 TAU_C_PI =[300,600,1200]  #rapidez pedid. Lo elegimos nosotros, el paper recomienda qeu sea igual a la ganancia pero que cuanto mayor sea más suave y rousto. De momento dejo esto y a ver que tal 
- 
+
 
 
 
