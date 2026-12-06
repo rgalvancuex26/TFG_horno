@@ -82,6 +82,54 @@ def grafica_global (datos,ruta,resultados = None):
 
     guardar(fig, ruta)
 
+"Ajuste lineal  Ti = a + b*v con los tramos de calentamiento"
+def ajuste_lineal (resultados): 
+    calentamiento = resultados[resultados["fase"] == "calentamiento"]
+    filas = []
+    for nombre, datos in calentamiento.groupby("termopar", sort=False):
+        recta = linregress(datos["V_control_V"], datos["T1_C"])
+        filas.append({
+            "termopar": nombre,
+            "ordenada_C": recta.intercept, "error_ordenada_C": recta.intercept_stderr,
+            "pendiente_C_V": recta.slope, "error_pendiente_C_V": recta.stderr,
+            "R2": recta.rvalue**2,
+        })
+    return pd.DataFrame(filas)
+
+
+#K0 = (Tp - a)/b para cada temperatura de consigna y cada termopar
+def calcular_K0(rectas):
+    filas = []
+    for Tp in T_CONSIGNA:
+        fila = {"T_p_C": Tp}
+        for _, recta in rectas.iterrows():
+            K0 = (Tp - recta["ordenada_C"]) / recta["pendiente_C_V"]
+            fila[f"K0_{recta['termopar']}_V"] = K0
+        filas.append(fila)
+    return pd.DataFrame(filas)
+
+def grafica_ajuste_lineal(resultados, rectas, ruta):
+    fig, eje = plt.subplots(figsize=(6.4, 4))
+    V = np.linspace(0, resultados["V_control_V"].max(), 50)
+
+    calentamiento = resultados[resultados["fase"] == "calentamiento"]
+    for _, recta in rectas.iterrows():
+        nombre = recta["termopar"]
+        datos = calentamiento[calentamiento["termopar"] == nombre]
+        color = COLORES.get(nombre)
+
+        eje.errorbar(datos["V_control_V"], datos["T1_C"], yerr=datos["error_T1_C"], fmt="o", capsize=3, color=color)
+        eje.plot(V, recta["ordenada_C"] + recta["pendiente_C_V"] * V, "--", color=color,
+                 label=f"{nombre}: T_i = {recta['ordenada_C']:.0f} + {recta['pendiente_C_V']:.0f}·V")
+
+    eje.set_xlabel("V_control (V)")
+    eje.set_ylabel("T_i (°C)")
+    eje.set_title("Temperatura de equilibrio frente al voltaje")
+    eje.grid(alpha=0.3)
+    eje.legend(frameon=False, fontsize=8)
+    guardar(fig, ruta)
+
+
 
 def main(): 
     ruta_csv = elegir_archivo()
@@ -103,11 +151,26 @@ def main():
     "beta_1_s"
     ]]
     tabla.to_csv(carpeta / "tabla_2_1.csv", index=False)
-    
+
     print(resultados[["i", "fase", "V_control_V", "termopar", "T1_C", "T0_C", "beta_1_s", "R2"]].to_string(index=False))
     #graficas global con y sin ajuste del modelo 
     grafica_global(datos, carpeta / "global.png")
     grafica_global(datos, carpeta / "global_ajustes.png", resultados)
+    print(f"\nResultados guardados en {carpeta}")
+
+   #Ajuste lineal 
+    rectas = ajuste_lineal(resultados)
+    rectas.to_csv(carpeta / "respuesta_lineal.csv", index=False)
+    print("\nRespuesta lineal Ti = a + b*v")
+    print(rectas.to_string(index=False))
+    grafica_ajuste_lineal(resultados, rectas, carpeta / "respuesta_lineal.png")
+
+    # --- K0 ---
+    K0 = calcular_K0(rectas)
+    K0.to_csv(carpeta / "K0.csv", index=False)
+    print(K0.to_string(index=False, float_format="%.2f"))
+
+
     print(f"\nResultados guardados en {carpeta}")
 
 if __name__ == "__main__":
