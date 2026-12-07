@@ -15,7 +15,7 @@ from scipy.stats import linregress
 
 from horno.analisis import CARPETA_PROCESADOS,ajuste_exp,elegir_archivo,modelo,derivada,derivada_ajuste,derivada_media_movil
 from horno.config import TERMOPARES
-from horno.graficas import COLORES,guardar,plt,grafica_comparacion_derivadas
+from horno.graficas import COLORES,guardar,plt,grafica_comparacion_derivadas,grafica_perdidas
 
 #Temperaturas de consigna para sacar la KO ( entiendo que esto luego se calcula solo mediante el PI)
 T_CONSIGNA = range(100,501,50)
@@ -200,6 +200,40 @@ def calcular_derivadas(datos, resultados):
 
     return pd.concat(filas, ignore_index=True)
 
+# Calculo de las perdidas termicas durante el enfriamiento libre
+def calcular_perdidas(derivadas):
+
+    datos = derivadas[
+        (derivadas["fase"] == "enfriamiento") &
+        (derivadas["termopar"] == "S2") &
+        (derivadas["V_control_V"] == 0)
+    ].copy()
+
+    # Perdidas termicas en °C/s
+    datos["perdidas_C_s"] = -datos["derivada_media_movil_C_min"] / 60
+
+    return datos
+
+# Perdidas termicas para distintas temperaturas de consigna
+def tabla_perdidas(perdidas):
+
+    datos = perdidas.sort_values("T_C")
+
+    temperaturas = list(T_CONSIGNA)
+
+    valores = np.interp(
+        temperaturas,
+        datos["T_C"],
+        datos["perdidas_C_s"],
+        left=np.nan,
+        right=np.nan
+    )
+
+    return pd.DataFrame({
+        "T_C": temperaturas,
+        "perdidas_C_s": valores
+    }).dropna()
+
 def main(): 
     ruta_csv = elegir_archivo()
     print(f"Analizando {ruta_csv.name}")
@@ -249,12 +283,32 @@ def main():
         index=False
     )
 
+
    
     # Comparacion de los tres metodos durante el enfriamiento
     grafica_comparacion_derivadas(derivadas,carpeta / "comparacion_derivadas.png",minutos=60)
 
     print("\nAnalisis de las derivadas completado")
-    print(f"Resultados guardados en {carpeta}")
+
+    # Caracterizacion de las perdidas termicas
+    if ruta_csv.stem == "registro_2026-11-13_19-37-52":
+
+        perdidas = calcular_perdidas(derivadas)
+
+        tabla = tabla_perdidas(perdidas)
+
+        tabla.to_csv(
+            carpeta / "perdidas_termicas.csv", index=False
+        )
+
+        grafica_perdidas(
+            perdidas, tabla,
+            carpeta / "perdidas_termicas.png"
+        )
+
+        print("\nPerdidas termicas:")
+        print(tabla.to_string(index=False))
+        print(f"Resultados guardados en {carpeta}")
 
 if __name__ == "__main__":
     main()

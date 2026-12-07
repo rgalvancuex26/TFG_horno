@@ -122,3 +122,31 @@ def grafica_comparacion_derivadas(derivadas, ruta, minutos=20):
     ejes[1].set_xlim(0, minutos)
 
     guardar(fig, ruta)
+
+# Perdidas termicas frente a la temperatura
+def grafica_perdidas(perdidas, tabla, ruta):
+
+    fig, eje = plt.subplots(figsize=(6.4, 4))
+
+    eje.plot(
+        perdidas["T_C"],
+        perdidas["perdidas_C_s"],
+        ".", ms=3, color=COLORES["S2"],
+        label="Pérdidas térmicas S2"
+    )
+
+    eje.plot(
+        tabla["T_C"],
+        tabla["perdidas_C_s"],
+        "ko", ms=4,
+        label="Valores interpolados"
+    )
+
+    eje.set_xlabel("Temperatura (°C)")
+    eje.set_ylabel("Pérdidas térmicas (°C/s)")
+    eje.set_title("Pérdidas térmicas durante el enfriamiento libre")
+    eje.axhline(0, color="gray", lw=0.6)
+    eje.grid(alpha=0.3)
+    eje.legend(frameon=False, fontsize=8)
+
+    guardar(fig, ruta)
