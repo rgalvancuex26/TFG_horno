@@ -13,9 +13,9 @@ import pandas as pd
 from scipy.stats import linregress
 
 
-from horno.analisis import CARPETA_PROCESADOS,ajuste_exp,elegir_archivo,modelo,derivada,derivada_ajuste,derivada_savgol
+from horno.analisis import CARPETA_PROCESADOS,ajuste_exp,elegir_archivo,modelo,derivada,derivada_ajuste,derivada_media_movil
 from horno.config import TERMOPARES
-from horno.graficas import COLORES,guardar,plt,grafica_derivadas_global
+from horno.graficas import COLORES,guardar,plt,grafica_comparacion_derivadas
 
 #Temperaturas de consigna para sacar la KO ( entiendo que esto luego se calcula solo mediante el PI)
 T_CONSIGNA = range(100,501,50)
@@ -167,9 +167,7 @@ def calcular_derivadas(datos, resultados):
 
             # Derivada numerica
             dTdt = derivada(t, T)
-
-            # Derivada suavizada
-            dTdt_savgol = derivada_savgol(t, T)
+            dTdt_media = derivada_media_movil(t, T)
 
             # Recuperamos el ajuste exponencial ya calculado
             ajuste = resultados[
@@ -195,7 +193,7 @@ def calcular_derivadas(datos, resultados):
                 "T_C": T,
                 "derivada_numerica_C_min": dTdt,
                 "derivada_ajuste_C_min": dTdt_ajuste,
-                "derivada_savgol_C_min": dTdt_savgol
+                "derivada_media_movil_C_min": dTdt_media
             })
 
             filas.append(tabla)
@@ -251,20 +249,9 @@ def main():
         index=False
     )
 
-    # Grafica global de las derivadas suavizadas
-    grafica_derivadas_global(
-        derivadas,
-        datos,
-        carpeta / "global_derivadas.png"
-    )
-
-    # Comparacion con las derivadas del ajuste exponencial
-    grafica_derivadas_global(
-        derivadas,
-        datos,
-        carpeta / "global_derivadas_ajustes.png",
-        ajuste=True
-    )
+   
+    # Comparacion de los tres metodos durante el enfriamiento
+    grafica_comparacion_derivadas(derivadas,carpeta / "comparacion_derivadas.png",minutos=60)
 
     print("\nAnalisis de las derivadas completado")
     print(f"Resultados guardados en {carpeta}")

@@ -102,23 +102,17 @@ def derivada_ajuste(t, r):
     return r["beta_1_s"] * (r["T1_C"] - modelo(t, r["T0_C"], r["T1_C"], r["beta_1_s"])) * 60
 
 
-# Derivada suavizada mediante Savitzky-Golay
-def derivada_savgol(t, T, ventana_s=600, orden=2):
-    # savgol necesita los puntos equiespaciados, asi que interpolo a un paso constante
-    dt = np.mean(np.diff(t))
-    t_uniforme = np.linspace(t[0], t[-1], len(t))
-    T_uniforme = np.interp(t_uniforme, t, T)
 
-    # numero de puntos de la ventana: tiene que ser impar y no mas largo que el tramo
-    puntos = int(ventana_s / dt)
-    if puntos % 2 == 0:
-        puntos += 1
-    if puntos > len(T):
-        puntos = len(T) if len(T) % 2 == 1 else len(T) - 1
-    puntos = max(puntos, orden + 2)
 
-    dTdt = savgol_filter(T_uniforme, puntos, orden, deriv=1, delta=dt)
-    return np.interp(t, t_uniforme, dTdt) * 60
+def derivada_media_movil(t, T, ventana_s=600):
+
+    dTdt = derivada(t, T)
+
+    serie = pd.Series(dTdt, index=pd.to_timedelta(t, unit="s"))
+
+    return serie.rolling(
+        f"{ventana_s}s", center=True, min_periods=1
+    ).mean().to_numpy()
 
 def velocidad_maxima(t, T):
    # Mayor |dT/dt| de los datos (°C/min) y el instante en que ocurre (min).

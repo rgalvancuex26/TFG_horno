@@ -16,7 +16,7 @@ def guardar(fig, ruta):
     fig.tight_layout()
     fig.savefig(ruta, dpi=200)
     plt.close(fig)
-
+#------------------GRAFICAS POR TRAMO ( SCRIPTS ANTIGUOS)------------------
 
 def grafica_ajuste_expo(titulo, t, curvas, ruta,minutos = None):
     """Una gráfica por termopar: datos (puntos) y ajuste exponencial (línea)."""
@@ -80,77 +80,45 @@ def grafica_derivadas_comparadas(series, ruta, minutos_ampliados=20):
         eje.legend(frameon=False, fontsize=8)
     guardar(fig, ruta)
 
-# Representacion global de las derivadas y el voltaje
-def grafica_derivadas_global(derivadas, datos, ruta,
-                             ajuste=False):
+#----------------GRAFICAS GLOBALES PARA ANALISIS_2----------------
 
-    fig, eje = plt.subplots(figsize=(10, 4.2))
-    eje_V = eje.twinx()
 
-    for nombre, datos_tc in derivadas.groupby("termopar",
-                                               sort=False):
+  
 
-        primero = True
+# Comparacion de los tres metodos de derivacion durante el enfriamiento
+def grafica_comparacion_derivadas(derivadas, ruta, minutos=20):
 
-        for _, tramo in datos_tc.groupby(
-            ["i", "fase"], sort=False
-        ):
+    datos = derivadas[
+        (derivadas["fase"] == "enfriamiento") &
+        (derivadas["termopar"] == "S2")
+    ]
 
-            t = tramo["tiempo_total_s"] / 3600
+    t = datos["tiempo_tramo_s"] / 60
 
-            eje.plot(
-                t,
-                tramo["derivada_savgol_C_min"],
-                color=COLORES.get(nombre),
-                lw=1.2,
-                label=f"Termopar {nombre}" if primero else None
-            )
+    fig, ejes = plt.subplots(1, 2, figsize=(11, 4))
 
-            primero = False
+    for eje in ejes:
 
-            # Derivada analitica del ajuste exponencial
-            if ajuste:
-                eje.plot(
-                    t,
-                    tramo["derivada_ajuste_C_min"],
-                    "k--",
-                    lw=0.8
-                )
+        eje.plot(t, datos["derivada_numerica_C_min"],
+                 "o", ms=2.5, alpha=0.5,
+                 color=COLORES["S2"], label="Numérica")
 
-    if ajuste:
-        eje.plot([], [], "k--", label="Derivada del ajuste")
+        eje.plot(t, datos["derivada_ajuste_C_min"],
+                 "k--", lw=1.3, label="Ajuste exponencial")
 
-    # Voltaje de control en el eje secundario
-    eje_V.step(
-        datos["tiempo_total_s"] / 3600,
-        datos["V_control_V"],
-        where="post",
-        color="gray",
-        lw=1,
-        label="Voltaje de control"
-    )
+        
+        eje.plot(t, datos["derivada_media_movil_C_min"],
+         color="tab:orange", lw=1.3,
+         label="Media móvil")
 
-    eje.axhline(0, color="gray", linestyle=":", lw=0.8)
+        eje.set_xlabel("Tiempo (min)")
+        eje.set_ylabel("dT/dt (°C/min)")
+        eje.axhline(0, color="gray", lw=0.6)
+        eje.grid(alpha=0.3)
+        eje.legend(frameon=False, fontsize=8)
 
-    eje.set_xlabel("Tiempo (h)")
-    eje.set_ylabel("dT/dt (°C/min)")
-    eje_V.set_ylabel("Voltaje de control (V)")
-
-    eje_V.set_ylim(0, datos["V_control_V"].max() * 1.1)
-
-    eje.grid(alpha=0.3)
-
-    # Unimos las leyendas de ambos ejes
-    lineas_T, etiquetas_T = eje.get_legend_handles_labels()
-    lineas_V, etiquetas_V = eje_V.get_legend_handles_labels()
-
-    eje.legend(
-        lineas_T + lineas_V,
-        etiquetas_T + etiquetas_V,
-        loc="upper left",
-        ncol=5,
-        frameon=False,
-        fontsize=8
-    )
+    ejes[0].set_title("Enfriamiento: termopar S2")
+    ejes[1].set_title(f"Primeros {minutos} minutos")
+    ejes[1].set_xlim(0, minutos)
 
     guardar(fig, ruta)
