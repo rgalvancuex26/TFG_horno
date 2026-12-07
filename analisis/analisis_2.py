@@ -4,16 +4,23 @@ Como lo otro es un jaleo, voy a empezar de nuevo. Voy a sacar:
 - LO mismo pero aplicandole el ajuste con el modelo exponencial T(t) = Ti + (Ti-1 - Ti)exp(-bi*t) ( ESO sn la s letras que le ha puesto ISidro )
 - Respuesta lineal Ti = a+ b*v y K0 = ( Tp-a)/b ( Tablas y gráficas)
 - lo guargo en data/ processed/<registro>/tfg"""
+"""Derivadas y analisis del enfriamiento ( apartado 2.3)
+- derivadas globales con np.gradient, la del ajuste y la de Savitzky ¿? COmparar metodods
+- sensibilidad dinamica frente al voltaje (la grafica de Isidro)
+- enfriamiento libre (V=0) eq 2.8 dTe/dt = -l(T,Ta)"""
 import numpy as np
 import pandas as pd
 from scipy.stats import linregress
 
-from horno.analisis import CARPETA_PROCESADOS,ajuste_exp,elegir_archivo,modelo
+
+from horno.analisis import CARPETA_PROCESADOS,ajuste_exp,elegir_archivo,modelo,derivada,derivada_ajuste,derivada_savgol
 from horno.config import TERMOPARES
-from horno.graficas import COLORES,guardar,plt
+from horno.graficas import COLORES,guardar,plt,grafica_derivadas_global
 
 #Temperaturas de consigna para sacar la KO ( entiendo que esto luego se calcula solo mediante el PI)
 T_CONSIGNA = range(100,501,50)
+
+
 
 "Ajuste de cada tramo y lo mostramos de manera global "
 def ajustar_tramos(datos): 
@@ -129,7 +136,71 @@ def grafica_ajuste_lineal(resultados, rectas, ruta):
     eje.legend(frameon=False, fontsize=8)
     guardar(fig, ruta)
 
+""""DERIVADAS"""
+# Calculo de las derivadas de cada tramo y termopar
+def calcular_derivadas(datos, resultados):
 
+    datos = datos.copy()
+
+    # Numeramos el tramo de enfriamiento final
+    ultimo = datos["numero_tramo"].max()
+    datos["numero_tramo"] = datos["numero_tramo"].fillna(
+        ultimo + 1
+    )
+
+    filas = []
+
+    for (tramo, fase), datos_tramo in datos.groupby(
+        ["numero_tramo", "fase"], sort=False
+    ):
+
+        t = datos_tramo["tiempo_tramo_s"].to_numpy()
+        t_global = datos_tramo["tiempo_total_s"].to_numpy()
+
+        V = datos_tramo["V_control_V"].iloc[0]
+
+        for nombre, info in TERMOPARES.items():
+
+            T = datos_tramo[
+                info["columna_csv_temperatura"]
+            ].to_numpy()
+
+            # Derivada numerica
+            dTdt = derivada(t, T)
+
+            # Derivada suavizada
+            dTdt_savgol = derivada_savgol(t, T)
+
+            # Recuperamos el ajuste exponencial ya calculado
+            ajuste = resultados[
+                (resultados["i"] == tramo) &
+                (resultados["fase"] == fase) &
+                (resultados["termopar"] == nombre)
+            ]
+
+            # Derivada analitica
+            if not ajuste.empty:
+                r = ajuste.iloc[0]
+                dTdt_ajuste = derivada_ajuste(t, r)
+            else:
+                dTdt_ajuste = np.full(len(t), np.nan)
+
+            tabla = pd.DataFrame({
+                "i": int(tramo),
+                "fase": fase,
+                "termopar": nombre,
+                "V_control_V": V,
+                "tiempo_total_s": t_global,
+                "tiempo_tramo_s": t,
+                "T_C": T,
+                "derivada_numerica_C_min": dTdt,
+                "derivada_ajuste_C_min": dTdt_ajuste,
+                "derivada_savgol_C_min": dTdt_savgol
+            })
+
+            filas.append(tabla)
+
+    return pd.concat(filas, ignore_index=True)
 
 def main(): 
     ruta_csv = elegir_archivo()
@@ -172,6 +243,31 @@ def main():
 
 
     print(f"\nResultados guardados en {carpeta}")
+    # Calculo de las derivadas
+    derivadas = calcular_derivadas(datos, resultados)
+
+    derivadas.to_csv(
+        carpeta / "derivadas.csv",
+        index=False
+    )
+
+    # Grafica global de las derivadas suavizadas
+    grafica_derivadas_global(
+        derivadas,
+        datos,
+        carpeta / "global_derivadas.png"
+    )
+
+    # Comparacion con las derivadas del ajuste exponencial
+    grafica_derivadas_global(
+        derivadas,
+        datos,
+        carpeta / "global_derivadas_ajustes.png",
+        ajuste=True
+    )
+
+    print("\nAnalisis de las derivadas completado")
+    print(f"Resultados guardados en {carpeta}")
 
 if __name__ == "__main__":
     main()

@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from scipy.optimize import curve_fit
+from scipy.signal import savgol_filter
 from sklearn.metrics import r2_score
 from horno.config import PERIODO_CONTROL_PI,TAU_C_PI
 CARPETA_PROYECTO = Path(__file__).resolve().parents[1]
@@ -40,7 +41,7 @@ def ajuste_exp(t,T):
    #valores iniciales
    T0_ini = T[0]
    T1_ini = T[-20:].mean()
-   t_63 = t[np.argmax(T >= T0_ini + 0.632 * (T1_ini - T0_ini))]  
+   t_63 = t[np.argmax(np.abs(T - T0_ini) >= 0.632 * np.abs(T1_ini - T0_ini))] 
    beta_ini = 1 / t_63 if t_63 > 0 else 1 / 3000
 
    parametros,covarianza = curve_fit(
@@ -89,7 +90,7 @@ def ajustes(t,T):
  
 
 
-#Derviadas
+#Derviadas ( en °C/min)
 
 def derivada(t, T):
    # dT/dt de los datos en °C/min (numpy.gradient: diferencias centradas)
@@ -100,6 +101,24 @@ def derivada_ajuste(t, r):
    # dT/dt del ajuste en °C/min. Derivando el modelo: d/dt [T1 + (T0 - T1)·exp(-beta·t)] = beta·(T1 - T(t)).
     return r["beta_1_s"] * (r["T1_C"] - modelo(t, r["T0_C"], r["T1_C"], r["beta_1_s"])) * 60
 
+
+# Derivada suavizada mediante Savitzky-Golay
+def derivada_savgol(t, T, ventana_s=600, orden=2):
+    # savgol necesita los puntos equiespaciados, asi que interpolo a un paso constante
+    dt = np.mean(np.diff(t))
+    t_uniforme = np.linspace(t[0], t[-1], len(t))
+    T_uniforme = np.interp(t_uniforme, t, T)
+
+    # numero de puntos de la ventana: tiene que ser impar y no mas largo que el tramo
+    puntos = int(ventana_s / dt)
+    if puntos % 2 == 0:
+        puntos += 1
+    if puntos > len(T):
+        puntos = len(T) if len(T) % 2 == 1 else len(T) - 1
+    puntos = max(puntos, orden + 2)
+
+    dTdt = savgol_filter(T_uniforme, puntos, orden, deriv=1, delta=dt)
+    return np.interp(t, t_uniforme, dTdt) * 60
 
 def velocidad_maxima(t, T):
    # Mayor |dT/dt| de los datos (°C/min) y el instante en que ocurre (min).

@@ -79,3 +79,78 @@ def grafica_derivadas_comparadas(series, ruta, minutos_ampliados=20):
         eje.grid(alpha=0.3)
         eje.legend(frameon=False, fontsize=8)
     guardar(fig, ruta)
+
+# Representacion global de las derivadas y el voltaje
+def grafica_derivadas_global(derivadas, datos, ruta,
+                             ajuste=False):
+
+    fig, eje = plt.subplots(figsize=(10, 4.2))
+    eje_V = eje.twinx()
+
+    for nombre, datos_tc in derivadas.groupby("termopar",
+                                               sort=False):
+
+        primero = True
+
+        for _, tramo in datos_tc.groupby(
+            ["i", "fase"], sort=False
+        ):
+
+            t = tramo["tiempo_total_s"] / 3600
+
+            eje.plot(
+                t,
+                tramo["derivada_savgol_C_min"],
+                color=COLORES.get(nombre),
+                lw=1.2,
+                label=f"Termopar {nombre}" if primero else None
+            )
+
+            primero = False
+
+            # Derivada analitica del ajuste exponencial
+            if ajuste:
+                eje.plot(
+                    t,
+                    tramo["derivada_ajuste_C_min"],
+                    "k--",
+                    lw=0.8
+                )
+
+    if ajuste:
+        eje.plot([], [], "k--", label="Derivada del ajuste")
+
+    # Voltaje de control en el eje secundario
+    eje_V.step(
+        datos["tiempo_total_s"] / 3600,
+        datos["V_control_V"],
+        where="post",
+        color="gray",
+        lw=1,
+        label="Voltaje de control"
+    )
+
+    eje.axhline(0, color="gray", linestyle=":", lw=0.8)
+
+    eje.set_xlabel("Tiempo (h)")
+    eje.set_ylabel("dT/dt (°C/min)")
+    eje_V.set_ylabel("Voltaje de control (V)")
+
+    eje_V.set_ylim(0, datos["V_control_V"].max() * 1.1)
+
+    eje.grid(alpha=0.3)
+
+    # Unimos las leyendas de ambos ejes
+    lineas_T, etiquetas_T = eje.get_legend_handles_labels()
+    lineas_V, etiquetas_V = eje_V.get_legend_handles_labels()
+
+    eje.legend(
+        lineas_T + lineas_V,
+        etiquetas_T + etiquetas_V,
+        loc="upper left",
+        ncol=5,
+        frameon=False,
+        fontsize=8
+    )
+
+    guardar(fig, ruta)
