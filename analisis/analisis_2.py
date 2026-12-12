@@ -89,6 +89,35 @@ def grafica_global (datos,ruta,resultados = None):
 
     guardar(fig, ruta)
 
+def grafica_global_ampliada(datos,resultados,carpeta,voltaje):
+    tramo = datos[(datos["fase"]=="calentamiento") & (datos["V_control_V"]==voltaje )] 
+    horas = tramo["tiempo_tramo_s"]/3600
+    ajustes = resultados[resultados["i"] == tramo["numero_tramo"].iloc[0] ]
+    fig,eje = plt.subplots(figsize = (9,4.8)) 
+
+    for nombre, info in TERMOPARES.items(): 
+        temperatura = tramo[info["columna_csv_temperatura"]]
+        eje.plot (horas,temperatura,color = COLORES[nombre],lw = 1.6, label = f"Termopar{nombre} " )
+    
+    t = np.linspace(0, tramo["tiempo_tramo_s"].max(), 500)
+    etiqueta = "Ajuste exponencial"
+    for _, fila in ajustes.iterrows():
+        ajuste = modelo(t, fila["T0_C"], fila["T1_C"], fila["beta_1_s"])
+        eje.plot(t / 3600, ajuste, "k--", lw=1, label=etiqueta)
+        etiqueta = None  # Una sola entrada en la leyenda
+
+    eje.set_title(f"Respuesta térmica del horno a {voltaje:g} V")
+    eje.set_xlabel("Tiempo (h)")
+    eje.set_ylabel("Temperatura (°C)")
+    eje.set_xlim(0, 7)
+    eje.grid(alpha=0.3)
+    eje.legend(loc="lower right", ncol=2, frameon=False)
+
+    guardar(fig, carpeta / f"escalon_{voltaje:g}V.png")
+
+
+    
+
 "Ajuste lineal  Ti = a + b*v con los tramos de calentamiento"
 def ajuste_lineal (resultados): 
     calentamiento = resultados[resultados["fase"] == "calentamiento"]
@@ -259,6 +288,9 @@ def main():
     #graficas global con y sin ajuste del modelo 
     grafica_global(datos, carpeta / "global.png")
     grafica_global(datos, carpeta / "global_ajustes.png", resultados)
+
+   #grafica global ampliada tramo 
+   # grafica_global_ampliada(datos, resultados, carpeta, voltaje=1.0) 
     print(f"\nResultados guardados en {carpeta}")
 
    #Ajuste lineal 
