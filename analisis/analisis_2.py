@@ -132,6 +132,22 @@ def ajuste_lineal (resultados):
         })
     return pd.DataFrame(filas)
 
+"Nueva forma V0 = ko + k1Ti"
+def ajuste_lineal_S2(resultados):
+    datos = resultados[(resultados["fase"] == "calentamiento" ) & (resultados["termopar"] == "S2" )]
+    recta = linregress ( datos["T1_C"], datos["V_control_V"] )
+    filas =[]
+    filas.append({
+        "termopar":"S2",
+        "ordenada_V": recta.intercept, "error_ordenada_V": recta.intercept_stderr, 
+        "pendiente_V_C": recta.slope,  "error_pendiente_V_C": recta.stderr,
+        "R2": recta.rvalue**2,
+
+    } ) 
+    return pd.DataFrame(filas)
+
+
+
 
 #K0 = (Tp - a)/b para cada temperatura de consigna y cada termopar
 def calcular_K0(rectas):
@@ -143,6 +159,16 @@ def calcular_K0(rectas):
             fila[f"K0_{recta['termopar']}_V"] = K0
         filas.append(fila)
     return pd.DataFrame(filas)
+
+"Nueva forma"
+def calcular_KO_S2(rectas): 
+    recta = rectas.iloc[0]
+    filas =[]
+    for Tp in T_CONSIGNA: 
+        K0 = recta["ordenada_V"] + recta["pendiente_V_C"] * Tp
+        filas.append({"T_p_C": Tp, "K0_S2_V": K0})
+    return pd.DataFrame(filas)
+
 
 def grafica_ajuste_lineal(resultados, rectas, ruta):
     fig, eje = plt.subplots(figsize=(6.4, 4))
@@ -163,6 +189,30 @@ def grafica_ajuste_lineal(resultados, rectas, ruta):
     eje.set_title("Temperatura de equilibrio frente al voltaje")
     eje.grid(alpha=0.3)
     eje.legend(frameon=False, fontsize=8)
+    guardar(fig, ruta)
+
+"nueva forma"
+def grafica_ajuste_lineal_S2(tabla, rectas, ruta):
+    fig, eje = plt.subplots(figsize=(6.4, 4))
+    recta = rectas.iloc[0]
+    T = np.linspace(tabla["T1_C"].min(), tabla["T1_C"].max(), 50)
+    eje.plot(tabla["T1_C"], tabla["V_control_V"], "o", color=COLORES["S2"],
+             markeredgecolor="teal", label="Termopar S2")
+    eje.plot(T, recta["ordenada_V"] + recta["pendiente_V_C"] * T, "--",
+             color="teal", label="Ajuste lineal")
+    eje.set_xlabel("Temperatura de equilibrio de S2 (°C)")
+    eje.set_ylabel("Voltaje de control (V)")
+    eje.grid(alpha=0.3)
+    eje.legend(frameon=False)
+    k0 = recta["ordenada_V"]
+    k1 = recta["pendiente_V_C"]
+
+    texto = f"$κ_0$ = {k0:.6f} V\n$κ_1$ = {k1:.8f} V/°C"
+
+    eje.text(0.96, 0.08, texto.replace(".", ","),
+            transform=eje.transAxes, ha="right", va="bottom",
+            multialignment="left", linespacing=1.5,
+            bbox=dict(facecolor="white", edgecolor="none", alpha=0.9))
     guardar(fig, ruta)
 
 """"DERIVADAS"""
@@ -304,6 +354,16 @@ def main():
     K0 = calcular_K0(rectas)
     K0.to_csv(carpeta / "K0.csv", index=False)
     print(K0.to_string(index=False, float_format="%.2f"))
+
+    "NUeva forma"
+    rectas = ajuste_lineal_S2(resultados)
+    rectas.to_csv(carpeta / "respuesta_lineal_S2.csv", index=False)
+    print(rectas.to_string(index=False))
+    grafica_ajuste_lineal_S2(tabla, rectas, carpeta / "respuesta_lineal_S2.png")
+
+    K0 = calcular_KO_S2(rectas)
+    K0.to_csv(carpeta / "K0_S2.csv", index=False)
+    print(K0.to_string(index=False, float_format="%.3f"))
 
 
     print(f"\nResultados guardados en {carpeta}")
