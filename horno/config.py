@@ -87,8 +87,30 @@ PERIODO_CONTROL_PI = 60 #segundos. Cada cuanto actuará el PI
 TAU_C_PI =[300,600,1200]  #rapidez pedid. Lo elegimos nosotros, el paper recomienda qeu sea igual a la ganancia pero que cuanto mayor sea más suave y rousto. De momento dejo esto y a ver que tal 
 
 
+"CONTROL PROPORCIONAL"
+#Sabemos que el voltaje inicial KO para el S2 vendrá dado por :  K0(Tp)=KAPPA_0 + KAPPA_1 * Tp y ya habíamos calculado los KAPPA
+KAPPA_0 = -0.29641 #V 
+KAPPA_1 = 0.0045448 #V/*C  ( Kp de la parte proporcional tmb es KAPPA_1) 
+#ALPHAS =[0.5,1,2,3] 
+ALPHAS =[0.5,1]
 
-
+#LOS TRAMOS QUE HEMOS PUESTO EN LA PIZARRA
+"""TRAMOS_CONTROL =[
+    (250,60),(250,30), #va de Tamb a 250 en una rampa de 60 minutos y luego se queda en estabilizacion  en 250 en una rampa de 30 minutos
+    (275,10),(275,30),
+    (300,10),(300,30),
+    (325,10),(325,30),
+    (350,10),(350,30),#Tmax del tramo
+    (325,10),(325,30),
+    (300,10),(300,30),
+    (275,10),(275,30),
+    (250,10),(250,30),
+    (None,300), # enfriamiento libre (0V) para que el siguiente alpha empiece en Tamb
+] """
+TRAMOS_CONTROL =[
+    (40,3),(40,2), #va de Tamb a 250 en una rampa de 60 minutos y luego se queda en estabilizacion  en 250 en una rampa de 30 minutos
+    (None,1), # enfriamiento libre (0V) para que el siguiente alpha empiece en Tamb
+] 
 
 
 
