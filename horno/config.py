@@ -108,6 +108,28 @@ TRAMOS_CONTROL =[
     (None,260), # enfriamiento libre (0V) para que el siguiente alpha empiece en Tamb
 ] 
 
+"CONTROL PROPORCIONAL EXPERIENCIA 2 "
+ALPHAS_2 =[3,3.5,4,4.5,5] 
+#Primer calentamiento : solo se hace una vez, lento, y con un alpha fijo
+ALPHA_CALENTAMIENTO = 3
+CALENTAMIENTO_INICIAL =[ (250,120),(250,60)]#rampa de Tamb a 250 en 2h y 1 hora de estabilizacion
+
+#Este ciclo se repite con cada alpha, acabando en 250 y el siguiente sigue desde ahí
+TRAMOS_2 = [
+    (275,20),(275,60),
+    (300,20),(300,60),
+    (325,20),(325,60),
+    (350,20),(350,60),
+    (325,20),(325,60),
+    (300,20),(300,60),
+    (275,20),(275,60),
+    (250,20),(250,60),
+]
+ENFRIAMIENTO_LIBRE = 260
+
+
+
+
 
 
 

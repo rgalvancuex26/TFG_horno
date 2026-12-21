@@ -14,4 +14,9 @@ def control_proporcional(T_p, T_S2,alpha):
     return round(min(max(Vc,VMIN),VMAX),3) #si se sale del rango lo dejo en el limite, porque establecer_voltaje daria error
 
 
+#EXPERIENCIA 2 : devuelve por separado los términos K0(Tp) y alpha*Kp*(Tp-Ts2) para guardarlos en el csv
 
+def terminos_control (T_p, T_S2,alpha): 
+    k0 = KAPPA_0 + KAPPA_1*T_p
+    p = alpha*KAPPA_1*(T_p-T_S2)
+    return k0,p
