@@ -128,6 +128,17 @@ TRAMOS_2 = [
 ENFRIAMIENTO_FINAL= 260
 
 
+"PID_COMPLETO_EXPERIENCIA 1"
+ALPHA_PID = 3 #alpha del proporcional , (es ir probando)
+GAMMA_PID = 0.9 #factor de ajuste para las rampas ( multiplica a la derivada) 
+
+#Kd(T) lo he sacado con la derivada movil de las curvas de calibracion 
+KD_T = [100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450]   # °C
+KD = [13.14, 13.04, 13.18, 13.27, 13.23, 13.34, 13.44, 13.29, 13.46, 13.18, 13.09, 12.65, 12.39, 11.72, 12.05]   # V·s/°C
+B_MEDIA = 3.7e-4   # 1/s, b media de la tabla 2.2 entre 250 y 350 °C
+TRAMOS_3 = TRAMOS_2
+
+
 
 
 
