@@ -138,6 +138,15 @@ KD = [13.14, 13.04, 13.18, 13.27, 13.23, 13.34, 13.44, 13.29, 13.46, 13.18, 13.0
 B_MEDIA = 3.7e-4   # 1/s, b media de la tabla 2.2 entre 250 y 350 °C
 TRAMOS_3 = TRAMOS_2
 
+"PID_COMPLETO_EXPERIENCIA 2"
+#Igual que la 1 pero anticipando el término de la rampa ( el voltaje tarda unos 100s en notarse en el S2) y con más integral (le añado un factor de ajuste beta = 2)
+ALPHA_PID_2 = 3
+GAMMA_PID_2 = 1 #pruebo a ver si así lo pueod quitar
+BETA = 2 
+ANTICIPACION = 100 #s los ultioms 100 s decada tramo ya se usa la pendiente del tramo siguiente
+TRAMOS_PID_2 =  TRAMOS_2 
+
+
 
 
 
