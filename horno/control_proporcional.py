@@ -23,8 +23,8 @@ def terminos_control (T_p, T_S2,alpha):
 
 # CONTROL PID COMPLETO PRUEBA 1 
 
-def termino_rampa(T_S2,gamma,dTp_dt):
-    Kd = gamma * np.interp(T_S2,KD_T,KD)
+def termino_rampa(T_S2,dTp_dt):
+    Kd =  np.interp(T_S2,KD_T,KD)
     return float(Kd*dTp_dt)
 
 def termino_integral(alpha,integral,beta = 1):
@@ -32,8 +32,8 @@ def termino_integral(alpha,integral,beta = 1):
     ki = beta* alpha*KAPPA_1*B_MEDIA
     return ki*integral
 
-def control_pid(T_p,T_S2,alpha,gamma,dTp_dt,integral,beta = 1):
+def control_pid(T_p,T_S2,alpha,dTp_dt,integral,beta = 1):
     k0,p = terminos_control(T_p,T_S2,alpha)
-    d = termino_rampa(T_S2,gamma,dTp_dt)
+    d = termino_rampa(T_S2,dTp_dt)
     i = termino_integral(alpha,integral,beta)
     return round(min(max(k0+p+d+i,VMIN),VMAX),3)
