@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from horno.comunicacion import * 
-from horno.config import ALPHAS_2,TRAMOS_2,ALPHA_CALENTAMIENTO,CALENTAMIENTO_INICIAL,ENFRIAMIENTO_FINAL,TIME_INTERVALO_MEDIDAS,TMAX
-from horno.control_proporcional import control,control_proporcional,terminos_control
+from horno.config import ALPHAS,TRAMOS_CONTROL,TIME_INTERVALO_MEDIDAS,TMAX
+from horno.control_proporcional import control,control_proporcional
 from horno.temperatura import leer_temperaturas
 from horno.voltaje import establecer_voltaje,poner_voltaje_cero
 from datetime import datetime
@@ -9,20 +9,20 @@ from pathlib import Path
 import csv
 import time
 
-#lee los termopares y, si K se pasa de la máxima o S2 da un valor imposible, para el programa
 def leer_comprobando(dtg):
     T_K,T_S1,T_S2 = leer_temperaturas(dtg)
 
     if T_K >= TMAX:
         raise RuntimeError(f"temperatura máxima superada :{T_K:.2f}")
 
-    if T_S2 <= 0 or T_S2 >= TMAX:  
-        raise RuntimeError(f"lectura de S2 no válida: {T_S2}. Revisar el termopar")
+    if T_K <= 0 or T_S2 <= 0 or T_S2 >= TMAX:  
+        raise RuntimeError(f"lectura no válida (K: {T_K}, S2: {T_S2}). Revisar los termopares")
 
     return T_K,T_S1,T_S2
 
+#lee temperaturas, calcula la consigna, calcula el voltaje, lo manda y lo guarda
 
-def tramo (dtg,fichero_csv,fase,alpha,numero_tramo,T_inicial,T_final,tiempo, t0_global):
+def tramo (dtg,fichero_csv,alpha,numero_tramo,T_inicial,T_final,tiempo, t0_alpha):
     writer = csv.writer(fichero_csv)
     t0_tramo = time.monotonic()
     t = 0
@@ -32,21 +32,20 @@ def tramo (dtg,fichero_csv,fase,alpha,numero_tramo,T_inicial,T_final,tiempo, t0_
 
         if T_final is None : #enfriamiento libre
             T_p = None
-            k0 = p = 0.0
             Vc = 0.0
         else:
             T_p = control(T_inicial,T_final,tiempo,t)
-            k0,p = terminos_control(T_p,T_S2,alpha)   #para guardarlos en el csv
-            Vc = control_proporcional(T_p,T_S2,alpha)
+            Vc = control_proporcional(T_p,T_S2,alpha) 
         establecer_voltaje(dtg,Vc)
 
         fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        writer.writerow([fecha_hora,fase,alpha,numero_tramo,time.monotonic()-t0_global,t,T_p,Vc,k0,p,T_K,T_S1,T_S2])
+        writer.writerow([fecha_hora,alpha,numero_tramo,time.monotonic()-t0_alpha,t,T_p,Vc,T_K,T_S1,T_S2])
         fichero_csv.flush()
-        print(f"{fase} | alpha: {alpha} | tramo: {numero_tramo} | t: {t:.0f} s | Tp: {T_p} | S2: {T_S2:.2f} °C | Vc: {Vc} V")
+        print(f"alpha: {alpha} | tramo: {numero_tramo} | t: {t:.0f} s | Tp: {T_p} | S2: {T_S2:.2f} °C | Vc: {Vc} V")
 
         time.sleep(TIME_INTERVALO_MEDIDAS)
         t = time.monotonic() - t0_tramo
+
 
 def main():
 
@@ -54,35 +53,25 @@ def main():
     dtg = None
 
     try:
-        print("EXPERIENCIA 2: CONTROL PROPORCIONAL DEL HORNO")
+        print("CONTROL PROPORCIONAL DEL HORNO")
         rm = crear_gestor_recursos()
         dtg = conectar_34970A(rm)
         print(f"Equipo conectado: {identificar_equipo(dtg)}")
 
-        ruta_csv = Path("data/raw")/datetime.now().strftime("experiencia_2_%Y-%m-%d_%H-%M-%S.csv")
+        ruta_csv = Path("data/raw")/datetime.now().strftime("control_P_%Y-%m-%d_%H-%M-%S.csv")
         ruta_csv.parent.mkdir(parents=True,exist_ok=True)
 
         with open(ruta_csv,mode="w",newline="",encoding="utf-8") as fichero_csv:
-            csv.writer(fichero_csv).writerow(["fecha_hora","fase","alpha","numero_tramo","tiempo_total_s","tiempo_tramo_s","T_p_C","V_control_V","K0_V","P_V","T_K_C","T_S1_C","T_S2_C"])
-            t0_global = time.monotonic()
+            csv.writer(fichero_csv).writerow(["fecha_hora","alpha","numero_tramo","tiempo_total_s","tiempo_tramo_s","T_p_C","V_control_V","T_K_C","T_S1_C","T_S2_C"])
 
-            """PRIMER CALENTAMIENTO"""
-            print(f"======== CALENTAMIENTO INICIAL (alpha = {ALPHA_CALENTAMIENTO}) ========")
-            T_inicial = leer_comprobando(dtg)[2]   #la primera rampa sale de la temperatura que tenga S2
-            for numero_tramo,(T_final,minutos) in enumerate(CALENTAMIENTO_INICIAL,start=1):
-                tramo(dtg,fichero_csv,"calentamiento",ALPHA_CALENTAMIENTO,numero_tramo,T_inicial,T_final,minutos*60,t0_global)
-                T_inicial = T_final
-
-            """CICLO PARA CADA ALPHA (sin enfriar entre medias)"""
-            for alpha in ALPHAS_2:
+            for alpha in ALPHAS:
                 print(f"======== ALPHA = {alpha} ========")
-                for numero_tramo,(T_final,minutos) in enumerate(TRAMOS_2,start=1):
-                    tramo(dtg,fichero_csv,"medida",alpha,numero_tramo,T_inicial,T_final,minutos*60,t0_global)
-                    T_inicial = T_final
+                t0_alpha = time.monotonic()
+                T_inicial = leer_temperaturas(dtg)[2]   #la primera rampa sale de la temperatura que tenga S2
 
-            """ENFRIAMIENTO LIBRE"""
-            print("======== ENFRIAMIENTO ========")
-            tramo(dtg,fichero_csv,"enfriamiento",None,1,T_inicial,None,ENFRIAMIENTO_FINAL*60,t0_global)
+                for numero_tramo,(T_final,minutos) in enumerate(TRAMOS_CONTROL,start=1):
+                    tramo(dtg,fichero_csv,alpha,numero_tramo,T_inicial,T_final,minutos*60,t0_alpha)
+                    T_inicial = T_final
 
         print(f"Datos guardados en el archivo: {ruta_csv}")
 
@@ -108,5 +97,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-

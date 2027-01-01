@@ -118,20 +118,6 @@ def grafica_global_ampliada(datos,resultados,carpeta,voltaje):
 
     
 
-"Ajuste lineal  Ti = a + b*v con los tramos de calentamiento"
-def ajuste_lineal (resultados): 
-    calentamiento = resultados[resultados["fase"] == "calentamiento"]
-    filas = []
-    for nombre, datos in calentamiento.groupby("termopar", sort=False):
-        recta = linregress(datos["V_control_V"], datos["T1_C"])
-        filas.append({
-            "termopar": nombre,
-            "ordenada_C": recta.intercept, "error_ordenada_C": recta.intercept_stderr,
-            "pendiente_C_V": recta.slope, "error_pendiente_C_V": recta.stderr,
-            "R2": recta.rvalue**2,
-        })
-    return pd.DataFrame(filas)
-
 "Nueva forma V0 = ko + k1Ti"
 def ajuste_lineal_S2(resultados):
     datos = resultados[(resultados["fase"] == "calentamiento" ) & (resultados["termopar"] == "S2" )]
@@ -149,17 +135,6 @@ def ajuste_lineal_S2(resultados):
 
 
 
-#K0 = (Tp - a)/b para cada temperatura de consigna y cada termopar
-def calcular_K0(rectas):
-    filas = []
-    for Tp in T_CONSIGNA:
-        fila = {"T_p_C": Tp}
-        for _, recta in rectas.iterrows():
-            K0 = (Tp - recta["ordenada_C"]) / recta["pendiente_C_V"]
-            fila[f"K0_{recta['termopar']}_V"] = K0
-        filas.append(fila)
-    return pd.DataFrame(filas)
-
 "Nueva forma"
 def calcular_KO_S2(rectas): 
     recta = rectas.iloc[0]
@@ -170,26 +145,6 @@ def calcular_KO_S2(rectas):
     return pd.DataFrame(filas)
 
 
-def grafica_ajuste_lineal(resultados, rectas, ruta):
-    fig, eje = plt.subplots(figsize=(6.4, 4))
-    V = np.linspace(0, resultados["V_control_V"].max(), 50)
-
-    calentamiento = resultados[resultados["fase"] == "calentamiento"]
-    for _, recta in rectas.iterrows():
-        nombre = recta["termopar"]
-        datos = calentamiento[calentamiento["termopar"] == nombre]
-        color = COLORES.get(nombre)
-
-        eje.errorbar(datos["V_control_V"], datos["T1_C"], yerr=datos["error_T1_C"], fmt="o", capsize=3, color=color)
-        eje.plot(V, recta["ordenada_C"] + recta["pendiente_C_V"] * V, "--", color=color,
-                 label=f"{nombre}: T_i = {recta['ordenada_C']:.0f} + {recta['pendiente_C_V']:.0f}·V")
-
-    eje.set_xlabel("V_control (V)")
-    eje.set_ylabel("T_i (°C)")
-    eje.set_title("Temperatura de equilibrio frente al voltaje")
-    eje.grid(alpha=0.3)
-    eje.legend(frameon=False, fontsize=8)
-    guardar(fig, ruta)
 
 "nueva forma"
 def grafica_ajuste_lineal_S2(tabla, rectas, ruta):
@@ -313,6 +268,7 @@ def tabla_perdidas(perdidas):
         "perdidas_C_s": valores
     }).dropna()
 
+
 def main(): 
     ruta_csv = elegir_archivo()
     print(f"Analizando {ruta_csv.name}")
@@ -340,22 +296,11 @@ def main():
     grafica_global(datos, carpeta / "global_ajustes.png", resultados)
 
    #grafica global ampliada tramo 
-   # grafica_global_ampliada(datos, resultados, carpeta, voltaje=1.0) 
+    if ruta_csv.stem == "registro_2026-11-22_22-23-51":
+        grafica_global_ampliada(datos, resultados, carpeta, voltaje=1.0)
     print(f"\nResultados guardados en {carpeta}")
 
-   #Ajuste lineal 
-    rectas = ajuste_lineal(resultados)
-    rectas.to_csv(carpeta / "respuesta_lineal.csv", index=False)
-    print("\nRespuesta lineal Ti = a + b*v")
-    print(rectas.to_string(index=False))
-    grafica_ajuste_lineal(resultados, rectas, carpeta / "respuesta_lineal.png")
-
-    # --- K0 ---
-    K0 = calcular_K0(rectas)
-    K0.to_csv(carpeta / "K0.csv", index=False)
-    print(K0.to_string(index=False, float_format="%.2f"))
-
-    "NUeva forma"
+   #Ajuste lineal y K0
     rectas = ajuste_lineal_S2(resultados)
     rectas.to_csv(carpeta / "respuesta_lineal_S2.csv", index=False)
     print(rectas.to_string(index=False))

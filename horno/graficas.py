@@ -41,22 +41,6 @@ def grafica_ajuste_expo(titulo, t, curvas, ruta,minutos = None):
     guardar(fig, ruta)
 
 
-def grafica_derivadas(titulo, t, curvas, ruta):
-    """Una gráfica por termopar: derivada de los datos (puntos) y del ajuste (línea)."""
-    fig, ejes = plt.subplots(1, len(curvas), figsize=(11, 3.6))
-    for eje, (nombre, T, r) in zip(ejes, curvas):
-        eje.plot(t / 60, derivada(t, T), "o", ms=2.5, alpha=0.45, color=COLORES.get(nombre), label="Datos")
-        eje.plot(t / 60, derivada_ajuste(t, r), "k", lw=1.3, label="Ajuste")
-        eje.set_title(f"Termopar {nombre}")
-        eje.set_xlabel("Tiempo (min)")
-        eje.axhline(0, color="gray", lw=0.6)
-        eje.grid(alpha=0.3)
-        eje.legend(frameon=False)
-    ejes[0].set_ylabel("dT/dt (°C/min)")
-    fig.suptitle(titulo)
-    guardar(fig, ruta)
-
-
 def grafica_derivadas_comparadas(series, ruta, minutos_ampliados=20):
     """Derivadas de los termopares juntas para comparar.
 

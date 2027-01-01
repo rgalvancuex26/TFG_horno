@@ -12,7 +12,6 @@ def leer_temperatura(dtg,tipo,canal):
 	
 	
 
-
 def leer_temperaturas(dtg):
 
 #lee los tres termopares 

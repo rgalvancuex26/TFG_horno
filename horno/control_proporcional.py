@@ -21,7 +21,6 @@ def terminos_control (T_p, T_S2,alpha):
     p = alpha*KAPPA_1*(T_p-T_S2)
     return k0,p
 
-
 # CONTROL PID COMPLETO PRUEBA 1 
 
 def termino_rampa(T_S2,gamma,dTp_dt):

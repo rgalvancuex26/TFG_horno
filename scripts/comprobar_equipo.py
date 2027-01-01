@@ -4,7 +4,6 @@ from horno.comunicacion import *
 def main(): 
 
 #reestablecemos variables a nulo
-
 	rm = None
 	dtg = None
 	

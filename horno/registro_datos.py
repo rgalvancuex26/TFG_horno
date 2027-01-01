@@ -102,15 +102,3 @@ def registrar_datos(dtg,t_intervalo,duracion,t0_global,ruta_csv,fase,numero_tram
             
             
             
-
-
-        
-
-
-
-"""
- TODO: vale, leer_temperaturas(dtg) tarda 0.44 s aprox en ejecutarse, lo que hace que tiempo de las
-   medidas que saca no es tal cual como el que le he puesto en el intervalo. 
-   Por ejemplo: la primera medida debería ser a t=0 y es a t=0.44
-   Ver luego si lo modificamos para que coincida o qué hacemos
-"""

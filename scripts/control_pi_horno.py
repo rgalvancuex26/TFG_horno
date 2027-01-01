@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from horno.comunicacion import * 
-from horno.config import ALPHA_PID_2,GAMMA_PID_2,BETA,ANTICIPACION,TRAMOS_PID_3,CALENTAMIENTO_PID_3,ENFRIAMIENTO_FINAL,TIME_INTERVALO_MEDIDAS,TMAX
+from horno.config import ALPHA,BETA,ANTICIPACION,TRAMOS_PI,CALENTAMIENTO_PI,ENFRIAMIENTO_FINAL,TIME_INTERVALO_MEDIDAS,TMAX
 from horno.control_proporcional import control,terminos_control,termino_rampa,termino_integral,control_pid
 from horno.temperatura import leer_temperaturas
 from horno.voltaje import establecer_voltaje,poner_voltaje_cero
@@ -15,7 +15,7 @@ def leer_comprobando(dtg):
     if T_K >= TMAX:
         raise RuntimeError(f"temperatura máxima superada :{T_K:.2f}")
 
-    if T_S2 <= 0 or T_S2 >= TMAX:  
+    if  T_S2 <= 0 or T_S2 >= TMAX:  
         raise RuntimeError(f"lectura de S2 no válida: {T_S2}. Revisar el termopar")
 
     return T_K,T_S1,T_S2
@@ -42,10 +42,10 @@ def tramo (dtg,fichero_csv,fase,numero_tramo,T_inicial,T_final,tiempo, t0_global
                 dTp_dt = dTp_dt_siguiente 
             if T_inicial == T_final:   #la integral solo suma en las mesetas
                 integral += (T_p-T_S2)*(t-t_anterior)
-            k0,p = terminos_control(T_p,T_S2,ALPHA_PID_2)   
-            d = termino_rampa(T_S2,GAMMA_PID_2,dTp_dt)
-            i = termino_integral(ALPHA_PID_2,integral,BETA)
-            Vc = control_pid(T_p,T_S2,ALPHA_PID_2,GAMMA_PID_2,dTp_dt,integral,BETA)
+            k0,p = terminos_control(T_p,T_S2,ALPHA)   
+            d = termino_rampa(T_S2,dTp_dt)
+            i = termino_integral(ALPHA,integral,BETA)
+            Vc = control_pid(T_p,T_S2,ALPHA,dTp_dt,integral,BETA)
         establecer_voltaje(dtg,Vc)
 
         fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -65,7 +65,7 @@ def main():
     dtg = None
 
     try:
-        print("EXPERIENCIA 3: CONTROL PID DEL HORNO DE 100 A 500 °C")
+        print("CONTROL_PI DEL HORNO")
         rm = crear_gestor_recursos()
         dtg = conectar_34970A(rm)
         print(f"Equipo conectado: {identificar_equipo(dtg)}")
@@ -76,12 +76,12 @@ def main():
         with open(ruta_csv,mode="w",newline="",encoding="utf-8") as fichero_csv:
             csv.writer(fichero_csv).writerow(["fecha_hora","fase","numero_tramo","tiempo_total_s","tiempo_tramo_s","T_p_C","V_control_V","K0_V","P_V","D_V","I_V","T_K_C","T_S1_C","T_S2_C"])
             t0_global = time.monotonic()
-            print(f"alpha = {ALPHA_PID_2} | gamma = {GAMMA_PID_2}| beta ={BETA} |anticipacion ={ ANTICIPACION} s" )
+            print(f"alpha = {ALPHA} | beta ={BETA} |anticipacion ={ ANTICIPACION} s" )
 
             integral = 0.0
 
-            programa = [("calentamiento",n,T_final,minutos) for n,(T_final,minutos) in enumerate(CALENTAMIENTO_PID_3,start=1)]
-            programa += [("medida",n,T_final,minutos) for n,(T_final,minutos) in enumerate(TRAMOS_PID_3,start=1)]
+            programa = [("calentamiento",n,T_final,minutos) for n,(T_final,minutos) in enumerate(CALENTAMIENTO_PI,start=1)]
+            programa += [("medida",n,T_final,minutos) for n,(T_final,minutos) in enumerate(TRAMOS_PI,start=1)]
 
             T_inicial = leer_comprobando(dtg)[2]   #la primera rampa sale de la temperatura que tenga S2
             for j,(fase,numero_tramo,T_final,minutos) in enumerate(programa):

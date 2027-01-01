@@ -47,7 +47,6 @@ def consultar_error(dtg):   			#consultar cola de errores del 34970A
 
 #---------------------------------------
 
-	
 def cerrar_conexion(dtg,rm):
 	dtg.close()
 	rm.close()

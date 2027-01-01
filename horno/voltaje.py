@@ -21,7 +21,6 @@ def establecer_voltaje(dtg,voltaje):
     return voltaje
 
 
-
 def leer_voltaje(dtg,canal): #medir el voltaje (DC) de los canales de los termopares (CANALES DE MEDIDA)
 
     comando = f"MEAS:VOLT:DC?  (@{canal})"
